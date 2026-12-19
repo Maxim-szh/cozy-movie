@@ -47,7 +47,10 @@ export default function ProfilePickerPage() {
       <AmbientDecor />
 
       <div className="mt-auto shrink-0 space-y-3">
-        <h1 className="shimmer-text font-display text-4xl font-extrabold md:text-5xl">🍿 Наше кино</h1>
+        <h1 className="flex items-center justify-center gap-3 font-display text-4xl font-extrabold md:text-5xl">
+          <span aria-hidden className="h-12 w-12 rounded-2xl bg-[url('/icons/icon-192.png')] bg-cover" />
+          <span className="shimmer-text">Наше кино</span>
+        </h1>
         <p className="text-lg text-cocoa-light">{members.length ? 'Кто сейчас смотрит?' : 'Создайте два профиля для совместного просмотра'}</p>
       </div>
 

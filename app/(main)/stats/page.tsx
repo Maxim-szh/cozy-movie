@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeader } from '@/components/layout/main-nav';
 import { useMemo } from 'react';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
@@ -38,12 +39,10 @@ export default function StatsPage() {
 
   return (
     <PageScroll>
-      <div className="relative flex flex-col gap-6">
+      <div className="relative flex flex-col gap-4">
         <AmbientDecor />
 
-        <div className="rounded-xl2 bg-sunset-gradient px-6 py-5 shadow-glow">
-          <h1 className="font-display text-2xl font-extrabold text-warm-white">🍿 Наш год в кино</h1>
-        </div>
+        <SectionHeader />
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <StatCard label="Всего добавлено" value={stats.totalAdded} accent="text-accent" />

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { SectionHeader } from '@/components/layout/main-nav';
+import { useEffect, useState } from 'react';
 import type { AvatarKey } from '@/types/domain';
 import { useRouter } from 'next/navigation';
 import { useActiveProfile } from '@/hooks/use-active-profile';
@@ -17,6 +18,13 @@ export default function SettingsPage() {
   const { memberId, clear } = useActiveProfile();
   const { members, state, refresh } = useAppData();
   const { theme, setTheme } = useTheme();
+
+  const [motion, setMotion] = useState('system');
+  useEffect(() => {
+    const saved = localStorage.getItem('cmr:full-motion');
+    if (saved === 'yes' || saved === 'no') setMotion(saved);
+    localStorage.removeItem('cmr:tilt');
+  }, []);
 
   const me = members.find((m) => m.id === memberId);
 
@@ -55,12 +63,10 @@ export default function SettingsPage() {
 
   return (
     <PageScroll>
-      <div className="relative flex flex-col gap-6">
+      <div className="relative flex flex-col gap-4">
         <AmbientDecor />
 
-        <div className="rounded-xl2 bg-sunset-gradient px-6 py-5 shadow-glow">
-          <h1 className="font-display text-2xl font-extrabold text-warm-white">⚙️ Настройки</h1>
-        </div>
+        <SectionHeader />
 
         <Card className="flex flex-col items-center gap-4 py-8 text-center">
           {draft ? <form className="grid w-full max-w-sm gap-4" onSubmit={event => { event.preventDefault(); void saveProfile(); }}>
@@ -93,36 +99,34 @@ export default function SettingsPage() {
 
         <Card>
           <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Внешний вид</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button variant={theme === 'system' ? 'primary' : 'secondary'} onClick={() => setTheme('system')} className="w-full">Как в системе</Button>
-            <Button variant={theme === 'light' ? 'primary' : 'secondary'} onClick={() => setTheme('light')} className="flex-1">
-              ☀️ Светлая
-            </Button>
-            <Button variant={theme === 'dark' ? 'primary' : 'secondary'} onClick={() => setTheme('dark')} className="flex-1">
-              🌙 Тёмная
-            </Button>
+          <div className="cozy-options" role="group" aria-label="Тема">
+            {(['system', 'light', 'dark'] as const).map((value, index) => (
+              <button key={value} aria-pressed={theme === value} onClick={() => setTheme(value)}>
+                {['Система', 'Светлая', 'Тёмная'][index]}
+              </button>
+            ))}
           </div>
         </Card>
 
         <Card>
+          <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Движение шаров</h2>
+          <div className="cozy-options" role="group" aria-label="Вращение шаров">
+            {(['system', 'yes', 'no'] as const).map((value, index) => (
+              <button key={value} aria-pressed={motion === value} onClick={() => {
+                localStorage.setItem('cmr:full-motion', value);
+                setMotion(value);
+              }}>{['Система', 'Вкл.', 'Выкл.'][index]}</button>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-cocoa-light">В режиме «Система» вращение зависит от настройки уменьшения движения на устройстве.</p>
+        </Card>
+
+        <Card>
           <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Звук</h2>
-          <div className="flex items-center justify-between gap-4">
-            <p className="min-w-0 flex-1 text-sm text-cocoa-light">Звук в кино-лотерее: щелчок и перезвон при выигрыше</p>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={state?.sound_enabled ?? false}
-              onClick={() => setSoundEnabled(!(state?.sound_enabled ?? false))}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
-                state?.sound_enabled ? 'bg-sunset-gradient' : 'bg-blush'
-              }`}
-            >
-              <span
-                className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-warm-white shadow-sticker transition-transform duration-200 ${
-                  state?.sound_enabled ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+          <p className="mb-3 text-sm text-cocoa-light">Перекатывание шаров, щелчок и звон при выборе фильма.</p>
+          <div className="cozy-options" role="group" aria-label="Звук автомата">
+            <button aria-pressed={!state?.sound_enabled} onClick={() => setSoundEnabled(false)}>Выкл.</button>
+            <button aria-pressed={!!state?.sound_enabled} onClick={() => setSoundEnabled(true)}>Вкл.</button>
           </div>
         </Card>
       </div>

@@ -17,10 +17,14 @@ describe('capsule physics', () => {
       const balls = createCapsules(17);
       let orbit = 0;
       for (let frame = 0; frame < fps; frame++) {
+        const previous = balls.map(b => Math.atan2(b.y, b.x));
         stepCapsules(balls, 1 / fps, true, frame / fps, direction);
-        for (const b of balls) orbit += (b.x * b.vy - b.y * b.vx) / Math.max(1, b.x ** 2 + b.y ** 2) / fps / balls.length;
+        balls.forEach((b, index) => {
+          const delta = Math.atan2(b.y, b.x) - previous[index]!;
+          orbit += Math.atan2(Math.sin(delta), Math.cos(delta)) / balls.length;
+        });
       }
-      expect(orbit * direction).toBeGreaterThan(2.4);
+      expect(orbit * direction).toBeGreaterThan(4.5);
       expect(balls.every(b => Number.isFinite(b.angle))).toBe(true);
     }
   });

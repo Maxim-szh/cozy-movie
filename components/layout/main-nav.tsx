@@ -18,6 +18,20 @@ function Icon({ path }: { path: string }) {
     stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
 }
 
+export function SectionHeader({ children }: { children?: React.ReactNode }) {
+  const pathname = usePathname();
+  const item = ITEMS.find(entry => entry.href === pathname);
+  if (!item) return null;
+  return (
+    <header className="flex min-h-[68px] items-center justify-between gap-2 rounded-xl2 bg-sunset-gradient px-4 py-3 text-white shadow-glow">
+      <h1 className="flex items-center gap-2 font-display text-xl font-extrabold sm:text-2xl">
+        <Icon path={item.path} />{item.label}
+      </h1>
+      {children}
+    </header>
+  );
+}
+
 export function MainNav() {
   const pathname = usePathname();
 

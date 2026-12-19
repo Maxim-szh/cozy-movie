@@ -41,7 +41,7 @@ const CAPSULE_COLORS = [
   ['--c-dusty-rose', '--c-soft-peach'],
 ] as const;
 
-const SHAKE_ROTATE = [0, -0.42, 0, 0.42, 0];
+
 
 function drawCapsule(ctx: CanvasRenderingContext2D, b: Capsule, colors: { top: string; bottom: string }) {
   ctx.save();
@@ -100,7 +100,15 @@ export function RouletteWheel({
   soundEnabled,
 }: Props) {
   const count = candidates.length;
-  const reduceMotion = useReducedMotion();
+  const systemReduced = useReducedMotion();
+  const [motionPreference, setMotionPreference] = useState('system');
+  useEffect(() => {
+    const sync = () => setMotionPreference(localStorage.getItem('cmr:full-motion') ?? 'system');
+    sync();
+    window.addEventListener('pageshow', sync);
+    return () => window.removeEventListener('pageshow', sync);
+  }, []);
+  const reduceMotion = motionPreference === 'system' ? !!systemReduced : motionPreference === 'no';
   const [phase, setPhase] = useState<'idle' | 'shaking' | 'dropping' | 'done'>('idle');
   const [ready, setReady] = useState(false);
   const [chosenColorIndex, setChosenColorIndex] = useState(0);
@@ -122,6 +130,18 @@ export function RouletteWheel({
     phaseRef.current = phase;
     wakeCanvasRef.current();
   }, [phase]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || phase !== 'shaking' || reduceMotion || !canvas.animate) return;
+    const remaining = Math.max(0, (startTime ?? performance.now()) + 1800 - performance.now());
+    if (remaining < 900) return;
+    const orbit = canvas.animate(
+      [{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }],
+      { duration: remaining, easing: 'cubic-bezier(.36,0,.62,1)' }
+    );
+    return () => orbit.cancel();
+  }, [phase, reduceMotion, startTime]);
 
   // Resolve the app's theme colors to real `rgb()` strings canvas can use,
   // redoing it whenever light/dark mode toggles (see hooks/use-theme.ts,
@@ -161,8 +181,12 @@ export function RouletteWheel({
     function resize() {
       if (!canvas) return;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(canvas.clientWidth * ratio);
-      canvas.height = Math.round(canvas.clientHeight * ratio);
+      const width = Math.round(canvas.clientWidth * ratio);
+      const height = Math.round(canvas.clientHeight * ratio);
+      if (width && height && (width !== canvas.width || height !== canvas.height)) {
+        canvas.width = width;
+        canvas.height = height;
+      }
       wake();
     }
     function render(now: number) {
@@ -176,8 +200,11 @@ export function RouletteWheel({
       const progress = exit ? Math.min(1, Math.max(0, (now - exit.startTime) / 320)) : 0;
       const ease = progress * progress * (3 - 2 * progress);
       spinTime = shaking ? spinTime + delta : 0;
-      if (shaking) momentum.current = Math.min(1, spinTime * 4) * (1 + 0.12 * Math.sin(spinTime * 6));
-      else momentum.current *= Math.exp(-4.2 * delta);
+      if (shaking) {
+        const ramp = Math.min(1, spinTime / 0.23);
+        const coast = Math.min(1, Math.max(0, (1.8 - spinTime) / 0.38));
+        momentum.current = (0.25 + 0.65 * ramp * (2 - ramp)) * (0.33 + 0.67 * coast);
+      } else momentum.current *= Math.exp(-4.2 * delta);
       if (reduceMotion || Math.abs(momentum.current) < 0.015) momentum.current = 0;
       stepCapsules(balls, delta, shaking, now / 1000, momentum.current);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -204,11 +231,21 @@ export function RouletteWheel({
         frame = requestAnimationFrame(render);
       }
     }
+    function resume() {
+      if (document.hidden) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      resize();
+    }
     wakeCanvasRef.current = wake;
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     return () => {
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
       cancelAnimationFrame(frame);
       observer.disconnect();
       wakeCanvasRef.current = () => {};
@@ -265,7 +302,7 @@ export function RouletteWheel({
   }, [candidates, ready, winnerId, spinning, startTime]);
 
   const isBusy = spinning;
-  const showShake = phase === 'shaking' && !reduceMotion;
+
   const status = phase === 'shaking' ? (ready ? 'Ждём ответ…' : 'Перемешиваем шары…')
     : phase === 'dropping' ? 'Шар выпадает…'
     : phase === 'done' ? 'Фильм выбран!'
@@ -280,11 +317,7 @@ export function RouletteWheel({
           <button type="button" disabled={isBusy} aria-pressed={mode === 'turn'} onClick={() => onModeChange('turn')}>По очереди</button>
         </div>
         <div className="lm-stage">
-          <motion.div
-            className="lm-jar"
-            animate={{ rotate: showShake ? SHAKE_ROTATE : 0 }}
-            transition={{ duration: reduceMotion ? 0 : showShake ? 0.8 : 0.25, repeat: showShake ? Infinity : 0, ease: 'easeInOut' }}
-          >
+          <div className="lm-jar">
           <div className="lm-jar-glass">
             <div className="lm-jar-shine" />
 
@@ -324,7 +357,7 @@ export function RouletteWheel({
               }}
               ref={canvasRef} className="lm-jar-canvas" aria-label={`Шаров в автомате: ${count}`} />
           </div>
-          </motion.div>
+          </div>
         </div>
 
         <div className="lm-slot">
@@ -372,8 +405,8 @@ export function RouletteWheel({
         </div>
         <div className="lm-controls">
           <p role="status" className="lm-status">{errorMessage || status}</p>
-          <button type="button" onClick={() => { unlock(); navigator.vibrate?.(12); onStart(); }} disabled={disabled || isBusy || !count} className="lm-button">
-            {isBusy ? 'Выбираем…' : 'Крутить автомат'}
+          <button type="button" onClick={() => { onStart(); unlock(); navigator.vibrate?.(12); }} disabled={disabled || isBusy || !count} className="lm-button">
+            {isBusy ? 'Выбираем…' : 'Выбрать фильм'}
           </button>
         </div>
       </div>
@@ -389,13 +422,6 @@ export function RouletteWheel({
         }
         :global(html.dark) .lm-body {
           background: radial-gradient(ellipse at 50% 46%, #965643, #50312b 60%, #291b19);
-        }
-        @media (max-width: 767px) {
-          .lm-body {
-            background-color: #793b32;
-            mask-image: linear-gradient(transparent, black min(26px, env(safe-area-inset-top)));
-            -webkit-mask-image: linear-gradient(transparent, black min(26px, env(safe-area-inset-top)));
-          }
         }
         .lm-body::before {
           content: '';
@@ -488,6 +514,8 @@ export function RouletteWheel({
           border-radius: 50%;
         }
         .lm-jar-canvas {
+          display: block;
+          transform-origin: center;
           touch-action: none;
           width: 100%;
           height: 100%;

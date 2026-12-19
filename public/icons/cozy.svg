@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x2="0.35" y2="1"><stop stop-color="#904936"/><stop offset="1" stop-color="#351a19"/></linearGradient>
+    <linearGradient id="glass" x2="0.3" y2="1"><stop stop-color="#fffcdf"/><stop offset="1" stop-color="#ffc38b"/></linearGradient>
+    <linearGradient id="case" x2="0" y2="1"><stop stop-color="#ff9663"/><stop offset="1" stop-color="#ce432e"/></linearGradient>
+    <g id="ball">
+      <circle r="42" fill="currentColor"/>
+      <path d="M-42 0a42 42 0 0 1 84 0Z" fill="#fff" opacity=".34"/>
+      <ellipse cx="-15" cy="-21" rx="11" ry="7" fill="#fff" opacity=".8"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h512v512H0z"/>
+  <g transform="translate(0 6)">
+    <circle cx="256" cy="210" r="152" fill="url(#glass)" stroke="#ffdb9a" stroke-width="14"/>
+    <path d="M149 177q17-56 79-75" stroke="#fff" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <use href="#ball" transform="translate(202 260) rotate(22)" color="#ff9b2d"/>
+    <use href="#ball" transform="translate(294 266) rotate(-32)" color="#db544e"/>
+    <use href="#ball" transform="translate(166 211) rotate(-20)" color="#de5c52"/>
+    <use href="#ball" transform="translate(252 216) rotate(26)" color="#4ea49b"/>
+    <use href="#ball" transform="translate(341 220) rotate(-27)" color="#fa9a25"/>
+    <use href="#ball" transform="translate(294 142) rotate(-12)" color="#ea6963"/>
+    <path d="M145 315q5-22 26-22h170q21 0 26 22l22 86q5 24-19 24H142q-24 0-19-24z" fill="#572319" stroke="#51241a" stroke-width="24"/>
+    <path d="M145 315q5-22 26-22h170q21 0 26 22l22 86q5 24-19 24H142q-24 0-19-24z" fill="url(#case)" stroke="#ffca7c" stroke-width="12"/>
+    <circle cx="256" cy="356" r="56" fill="#52271f" stroke="#ffd585" stroke-width="10"/>
+    <path d="M241 333q0-6 6-3l36 22q6 4 0 8l-36 22q-6 3-6-3z" fill="#ffebba"/>
+  </g>
+</svg>

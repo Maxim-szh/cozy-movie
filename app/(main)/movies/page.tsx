@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { SectionHeader } from '@/components/layout/main-nav';
+import { useMemo, useState, useRef, useLayoutEffect } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
 import { MovieCard } from '@/components/movies/movie-card';
@@ -9,7 +10,6 @@ import { AddMovieModal } from '@/components/movies/add-movie-modal';
 import { MovieDetailModal } from '@/components/movies/movie-detail-modal';
 import { Button } from '@/components/ui/button';
 import { AmbientDecor } from '@/components/decor/ambient-decor';
-import { cn } from '@/lib/utils';
 import type { Movie } from '@/types/domain';
 
 type Tab = 'all' | 'active' | 'watched';
@@ -23,8 +23,8 @@ const COLLECTIONS: { key: Collection; label: string }[] = [
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'all', label: 'Все' },
-  { key: 'active', label: 'Хочу посмотреть' },
-  { key: 'watched', label: 'Посмотренные' },
+  { key: 'active', label: 'В очереди' },
+  { key: 'watched', label: 'Посмотрели' },
 ];
 
 /** Normalizes a title for "is this the same movie" comparisons — case and
@@ -38,7 +38,22 @@ export default function MyMoviesPage() {
   const { members, movies, ratings, refresh } = useAppData();
 
   const [tab, setTab] = useState<Tab>('all');
-  const [collection, setCollection] = useState<Collection>('mine');
+  const [collection, setCollection] = useState<Collection>('everyone');
+  const scroll = useRef<HTMLDivElement>(null);
+  const lastView = useRef('');
+  useLayoutEffect(() => {
+    const view = collection + ':' + tab;
+    const area = scroll.current;
+    if (lastView.current && lastView.current !== view && area) {
+      area.scrollTop = 0;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        area.animate?.([{ opacity: 0.72, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 190, easing: 'ease-out' });
+      }
+    }
+    lastView.current = view;
+  }, [collection, tab]);
+
   const [showAdd, setShowAdd] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -79,9 +94,10 @@ export default function MyMoviesPage() {
     const ownerId = collection === 'mine' ? me?.id : partner?.id;
     return movies.filter((movie) => {
       if (movie.status === 'archived') return false;
+      if (movie.status === 'watched') return tab !== 'active';
       if (collection !== 'everyone' && movie.added_by !== ownerId) return false;
       if (tab === 'active') return movie.status === 'active' || movie.status === 'watching';
-      return tab === 'all' || movie.status === tab;
+      return tab === 'all';
     });
   }, [collection, me?.id, movies, partner?.id, tab]);
 
@@ -107,72 +123,56 @@ export default function MyMoviesPage() {
     // taken out of the document flow in the first place. `min-h-0` on the
     // scrollable body is required for a flex child to be allowed to
     // actually scroll instead of stretching to fit its content.
-    <div className="flex h-full flex-col">
+    <div className="mx-auto flex h-full max-w-5xl flex-col">
       <div className="shrink-0 px-3 pt-3 sm:px-6 sm:pt-6 md:px-12 md:pt-10">
         <div className="flex flex-col gap-2 sm:gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl2 bg-sunset-gradient px-3 py-3 shadow-glow sm:px-6 sm:py-5">
-            <h1 className="font-display text-lg font-extrabold text-white sm:text-2xl">🎞️ Фильмы</h1>
-            <Button variant="gold" className="px-3 text-sm sm:px-5 sm:text-base" onClick={() => setShowAdd(true)}>
+          <SectionHeader>
+            <Button variant="gold" className="rounded-full px-3 text-sm sm:px-5 sm:text-base" onClick={() => setShowAdd(true)}>
               + Добавить
             </Button>
-          </div>
+          </SectionHeader>
 
-          <div role="group" aria-label="Чья коллекция" className="flex gap-1 rounded-full bg-blush/40 p-1 sm:w-fit">
+          {tab !== 'watched' && <div role="group" aria-label="Чья коллекция" className="cozy-options">
             {COLLECTIONS.map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={collection === key}
                 onClick={() => setCollection(key)}
-                className={cn(
-                  'min-h-10 grow whitespace-nowrap rounded-full px-1 text-xs font-semibold transition-colors min-[360px]:text-[13px] sm:px-4 sm:text-sm',
-                  collection === key ? 'bg-warm-white text-cocoa shadow-sm' : 'text-cocoa-light hover:bg-blush/30'
-                )}
               >
                 {label}
               </button>
             ))}
-          </div>
+          </div>}
 
-          <div role="group" aria-label="Статус фильма" className="flex items-center justify-between gap-1 sm:justify-start sm:gap-4">
+          <div role="group" aria-label="Статус фильма" className="cozy-options">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 aria-pressed={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={cn(
-                  'relative min-h-10 rounded-full px-1 text-[11px] font-semibold transition-colors min-[355px]:text-xs sm:px-3 sm:text-sm',
-                  tab === t.key
-                    ? 'text-cocoa after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-accent'
-                    : 'text-cocoa-light hover:text-cocoa'
-                )}
               >
-                {t.key === 'active' && collection === 'everyone' ? 'Хотим посмотреть' : t.label}
+                {t.label}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="app-scroll relative min-h-0 flex-1 px-3 pb-28 pt-3 sm:px-6 sm:pt-5 md:px-12 md:pb-10">
+      <div ref={scroll} className="app-scroll relative min-h-0 flex-1 px-3 pb-28 pt-3 sm:px-6 sm:pt-5 md:px-12 md:pb-10">
         <AmbientDecor />
 
+        {tab === 'watched' && <p className="mb-3 text-center text-sm text-cocoa-light">Общая история просмотров · {filtered.length}</p>}
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <p className="animate-floaty text-6xl">🎞️</p>
+
             <p className="font-display text-lg font-semibold text-cocoa">Пока здесь пусто</p>
             <p className="text-sm text-cocoa-light">Но это ненадолго 🍿</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 xs:grid-cols-3 sm:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
-            {/* `initial={false}` on AnimatePresence: cards only animate when
-                actually removed (e.g. skipped/deleted), not when the page
-                first renders — appearing one after another with a stagger
-                delay is what made the whole page look like it was still
-                loading piece by piece. */}
-            <AnimatePresence initial={false}>
               {filtered.map((movie) => (
-                <motion.div key={movie.id} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.15 }}>
+                <div key={movie.id}>
                   <MovieCard
                     together={collection === 'everyone'}
                     movie={movie}
@@ -185,9 +185,8 @@ export default function MyMoviesPage() {
                       {members.find((member) => member.id === movie.added_by)?.name}
                     </p>
                   )}
-                </motion.div>
+                </div>
               ))}
-            </AnimatePresence>
           </div>
         )}
       </div>

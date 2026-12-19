@@ -8,5 +8,5 @@ import { cn } from '@/lib/utils';
  * live in the shared layout stay in exactly one place instead of being
  * copy-pasted into every page. */
 export function PageScroll({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('app-scroll app-scroll-fill mx-auto max-w-5xl px-6 py-10 pb-28 md:px-12 md:pb-10', className)}>{children}</div>;
+  return <div className={cn('app-scroll app-scroll-fill mx-auto max-w-5xl px-3 pt-3 pb-6 sm:px-6 sm:pt-6 md:pt-10 md:px-12 md:pb-10', className)}>{children}</div>;
 }

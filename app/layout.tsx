@@ -43,22 +43,27 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function () {
   try {
-    if (navigator.standalone) {
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+      var root = document.documentElement;
+      var viewport = window.visualViewport;
+      var frame = 0;
       function fitStandalone() {
-        var root = document.documentElement;
-        var portrait = matchMedia('(orientation: portrait)').matches;
-        var full = portrait ? screen.height : screen.width;
-        var gap = full - window.innerHeight;
-        var phone = Math.min(screen.width, screen.height) < 600;
-        if (phone && portrait && gap >= 0 && gap <= 100) {
-          root.style.setProperty('--standalone-height', full + 'px');
-        } else if (!portrait || !phone) {
-          root.style.removeProperty('--standalone-height');
-        }
+        frame = 0;
+        var active = document.activeElement;
+        if (active && (active.matches('input, textarea') || active.isContentEditable)) return;
+        var height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
+        if (height > 0) root.style.setProperty('--standalone-height', Math.floor(height) + 'px');
+      }
+      function scheduleFit() {
+        if (!frame) frame = requestAnimationFrame(fitStandalone);
       }
       fitStandalone();
-      window.addEventListener('pageshow', fitStandalone);
-      window.addEventListener('resize', fitStandalone);
+      window.addEventListener('pageshow', scheduleFit);
+      window.addEventListener('resize', scheduleFit);
+      window.addEventListener('orientationchange', scheduleFit);
+      document.addEventListener('visibilitychange', scheduleFit);
+      document.addEventListener('focusout', function () { setTimeout(scheduleFit, 350); });
+      if (viewport) viewport.addEventListener('resize', scheduleFit);
     }
     var saved = localStorage.getItem('cmr:theme');
     var theme = saved === 'dark' || saved === 'light'

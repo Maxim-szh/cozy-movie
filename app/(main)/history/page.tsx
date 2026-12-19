@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeader } from '@/components/layout/main-nav';
 import { useMemo, useState } from 'react';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
@@ -48,7 +49,7 @@ export default function HistoryPage() {
       return { movie, myR, partnerR, avg, isFavorite };
     });
 
-    const filtered = enriched.filter(row => filter === 'Все' || (filter === 'Любимые' ? row.isFavorite : row.myR === null));
+    const filtered = enriched.filter(row => filter === 'Все' || (filter === 'Любимые' ? row.isFavorite : filter === 'Оценка партнёра' ? row.partnerR !== null : row.myR === null));
 
     return [...filtered].sort((a, b) => {
       if (sort === 'newest') return (b.movie.watched_at ?? '').localeCompare(a.movie.watched_at ?? '');
@@ -59,29 +60,23 @@ export default function HistoryPage() {
 
   return (
     <PageScroll>
-      <div className="relative flex flex-col gap-5">
+      <div className="relative flex flex-col gap-4">
         <AmbientDecor />
 
-        <div className="rounded-xl2 bg-sunset-gradient px-6 py-5 shadow-glow">
-          <h1 className="font-display text-2xl font-extrabold text-warm-white">🎬 Наша история</h1>
-        </div>
+        <SectionHeader />
 
         {error && <p role="alert">Не удалось вернуть фильм в очередь</p>}
-        <div className="flex flex-wrap gap-2">
-          {['Все', 'Любимые', 'Без моей оценки'].map(value => (
-            <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}
-              className="rounded-full bg-blush/30 px-3 py-2 text-sm font-bold text-cocoa aria-pressed:bg-accent aria-pressed:text-white">{value}</button>
+        <div className="cozy-options cozy-filter" role="group" aria-label="Фильтр истории">
+          {['Все', 'Любимые', 'Без моей оценки', 'Оценка партнёра'].map(value => (
+            <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="cozy-options" role="group" aria-label="Сортировка">
           {(['newest', 'oldest', 'rating'] as Sort[]).map((s) => (
             <button
               key={s}
               onClick={() => setSort(s)}
-              className={cn(
-                'rounded-full px-4 py-2 text-sm font-semibold transition-all',
-                sort === s ? 'bg-sunset-gradient text-warm-white shadow-glow' : 'bg-blush/60 text-cocoa-light hover:bg-blush'
-              )}
+              aria-pressed={sort === s}
             >
               {s === 'newest' ? 'Новые' : s === 'oldest' ? 'Старые' : 'По оценке'}
             </button>
@@ -90,7 +85,7 @@ export default function HistoryPage() {
 
         {rows.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <p className="animate-floaty text-6xl">🎬</p>
+
             <p className="font-display text-lg font-semibold text-cocoa">{watched.length ? 'По этому фильтру фильмов нет' : 'Пока нет просмотренных фильмов'}</p>
           </div>
         ) : (
@@ -107,9 +102,9 @@ export default function HistoryPage() {
                     </p>
                     <p className="text-xs text-cocoa-light">{movie.release_year ?? '—'}</p>
                     <p className="mt-1 text-sm text-cocoa-light">
-                      ❤️ Твоя оценка: {myR ?? '—'} · ❤️ {partner?.name ?? 'Партнёр'}: {partnerR ?? '—'}
+                      Моя оценка · {myR ?? '—'} · {partner?.name ?? 'Партнёр'}: {partnerR ?? '—'}
                     </p>
-                    <button className="self-start py-2 text-sm font-bold text-accent" disabled={!!pending} onClick={() => restore(movie.id)}>
+                    <button className="mt-2 self-start rounded-full bg-blush px-3 py-2 text-xs font-bold text-cocoa" disabled={!!pending} onClick={() => restore(movie.id)}>
                       {pending === movie.id ? 'Возвращаем…' : 'Вернуть в очередь'}
                     </button>
                     {avg !== null && <p className="text-sm font-extrabold text-accent">⭐ Средняя: {avg.toFixed(1)}</p>}
