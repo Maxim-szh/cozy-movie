@@ -1,7 +1,7 @@
 'use client';
 
 import { SectionHeader } from '@/components/layout/main-nav';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { AvatarKey } from '@/types/domain';
 import { useRouter } from 'next/navigation';
 import { useActiveProfile } from '@/hooks/use-active-profile';
@@ -18,13 +18,6 @@ export default function SettingsPage() {
   const { memberId, clear } = useActiveProfile();
   const { members, state, refresh } = useAppData();
   const { theme, setTheme } = useTheme();
-
-  const [motion, setMotion] = useState('system');
-  useEffect(() => {
-    const saved = localStorage.getItem('cmr:full-motion');
-    if (saved === 'yes' || saved === 'no') setMotion(saved);
-    localStorage.removeItem('cmr:tilt');
-  }, []);
 
   const me = members.find((m) => m.id === memberId);
 
@@ -106,19 +99,6 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
-        </Card>
-
-        <Card>
-          <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Движение шаров</h2>
-          <div className="cozy-options" role="group" aria-label="Вращение шаров">
-            {(['system', 'yes', 'no'] as const).map((value, index) => (
-              <button key={value} aria-pressed={motion === value} onClick={() => {
-                localStorage.setItem('cmr:full-motion', value);
-                setMotion(value);
-              }}>{['Система', 'Вкл.', 'Выкл.'][index]}</button>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-cocoa-light">В режиме «Система» вращение зависит от настройки уменьшения движения на устройстве.</p>
         </Card>
 
         <Card>

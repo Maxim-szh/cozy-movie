@@ -2,7 +2,7 @@
 
 import { PosterImage } from '@/components/ui/poster-image';
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { CelebrationBurst } from './celebration-burst';
 import { useClawSounds } from '@/hooks/use-claw-sounds';
 import type { Movie, RouletteMode } from '@/types/domain';
@@ -100,15 +100,7 @@ export function RouletteWheel({
   soundEnabled,
 }: Props) {
   const count = candidates.length;
-  const systemReduced = useReducedMotion();
-  const [motionPreference, setMotionPreference] = useState('system');
-  useEffect(() => {
-    const sync = () => setMotionPreference(localStorage.getItem('cmr:full-motion') ?? 'system');
-    sync();
-    window.addEventListener('pageshow', sync);
-    return () => window.removeEventListener('pageshow', sync);
-  }, []);
-  const reduceMotion = motionPreference === 'system' ? !!systemReduced : motionPreference === 'no';
+  const spinStart = useRef(0);
   const [phase, setPhase] = useState<'idle' | 'shaking' | 'dropping' | 'done'>('idle');
   const [ready, setReady] = useState(false);
   const [chosenColorIndex, setChosenColorIndex] = useState(0);
@@ -130,18 +122,6 @@ export function RouletteWheel({
     phaseRef.current = phase;
     wakeCanvasRef.current();
   }, [phase]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || phase !== 'shaking' || reduceMotion || !canvas.animate) return;
-    const remaining = Math.max(0, (startTime ?? performance.now()) + 1800 - performance.now());
-    if (remaining < 900) return;
-    const orbit = canvas.animate(
-      [{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }],
-      { duration: remaining, easing: 'cubic-bezier(.36,0,.62,1)' }
-    );
-    return () => orbit.cancel();
-  }, [phase, reduceMotion, startTime]);
 
   // Resolve the app's theme colors to real `rgb()` strings canvas can use,
   // redoing it whenever light/dark mode toggles (see hooks/use-theme.ts,
@@ -170,7 +150,6 @@ export function RouletteWheel({
     let frame = 0;
     let previous = 0;
     let settling = 0;
-    let spinTime = 0;
     function wake() {
       settling = 2;
       if (!frame) {
@@ -186,8 +165,8 @@ export function RouletteWheel({
       if (width && height && (width !== canvas.width || height !== canvas.height)) {
         canvas.width = width;
         canvas.height = height;
+        wake();
       }
-      wake();
     }
     function render(now: number) {
       frame = 0;
@@ -195,17 +174,17 @@ export function RouletteWheel({
       const delta = Math.min((now - (previous || now)) / 1000, 0.05);
       previous = now;
       const balls = capsulesRef.current;
-      const shaking = phaseRef.current === 'shaking' && !reduceMotion;
+      const shaking = phaseRef.current === 'shaking';
       const exit = exitRef.current;
       const progress = exit ? Math.min(1, Math.max(0, (now - exit.startTime) / 320)) : 0;
       const ease = progress * progress * (3 - 2 * progress);
-      spinTime = shaking ? spinTime + delta : 0;
+      const spinTime = Math.max(0, now - spinStart.current) / 1000;
       if (shaking) {
         const ramp = Math.min(1, spinTime / 0.23);
         const coast = Math.min(1, Math.max(0, (1.8 - spinTime) / 0.38));
         momentum.current = (0.25 + 0.65 * ramp * (2 - ramp)) * (0.33 + 0.67 * coast);
       } else momentum.current *= Math.exp(-4.2 * delta);
-      if (reduceMotion || Math.abs(momentum.current) < 0.015) momentum.current = 0;
+      if (Math.abs(momentum.current) < 0.015) momentum.current = 0;
       stepCapsules(balls, delta, shaking, now / 1000, momentum.current);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
@@ -236,11 +215,13 @@ export function RouletteWheel({
       cancelAnimationFrame(frame);
       frame = 0;
       resize();
+      wake();
     }
     wakeCanvasRef.current = wake;
     window.addEventListener('pageshow', resume);
     document.addEventListener('visibilitychange', resume);
     resize();
+    wake();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     return () => {
@@ -250,7 +231,7 @@ export function RouletteWheel({
       observer.disconnect();
       wakeCanvasRef.current = () => {};
     };
-  }, [reduceMotion]);
+  }, []);
 
   useEffect(() => {
     if (!spinning || capsulesRef.current.length !== count) {
@@ -266,14 +247,15 @@ export function RouletteWheel({
       setReady(false);
       return;
     }
-    const offset = (startTime ?? performance.now()) - performance.now();
+    spinStart.current = startTime ?? performance.now();
+    const offset = spinStart.current - performance.now();
     const begin = window.setTimeout(() => {
       setPhase('shaking');
-      if (offset > -250 && !reduceMotion) actions.current.playClick();
+      if (offset > -250) actions.current.playClick();
     }, Math.max(0, offset));
     const timer = window.setTimeout(() => setReady(true), Math.max(0, offset + 1800));
     return () => { clearTimeout(begin); clearTimeout(timer); };
-  }, [spinning, reduceMotion, startTime]);
+  }, [spinning, startTime]);
 
   useEffect(() => {
     if (!spinning || !ready || !winnerId) return;
@@ -329,13 +311,13 @@ export function RouletteWheel({
 
             <canvas
               onPointerDown={event => {
-                if (spinning || reduceMotion || !event.isPrimary) return;
+                if (spinning || !event.isPrimary) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 swipe.current = { x: event.clientX, y: event.clientY, time: event.timeStamp };
               }}
               onPointerMove={event => {
                 const prev = swipe.current;
-                if (!prev || spinning || reduceMotion || !event.isPrimary) return;
+                if (!prev || spinning || !event.isPrimary) return;
                 const dx = event.clientX - prev.x;
                 const dy = event.clientY - prev.y;
                 const rect = event.currentTarget.getBoundingClientRect();
@@ -351,7 +333,7 @@ export function RouletteWheel({
               }}
               onLostPointerCapture={() => { swipe.current = null; }}
               onWheel={event => {
-                if (spinning || reduceMotion) return;
+                if (spinning) return;
                 momentum.current = Math.max(-1.2, Math.min(1.2, momentum.current + (event.deltaY || event.deltaX) / 160));
                 wakeCanvasRef.current();
               }}
@@ -362,7 +344,7 @@ export function RouletteWheel({
 
         <div className="lm-slot">
         <div className="lm-prize-frame">
-          {phase === 'done' && !reduceMotion && <CelebrationBurst />}
+          {phase === 'done' && <CelebrationBurst />}
           <AnimatePresence>
             {(phase === 'dropping' || phase === 'done') && (
               <motion.div
@@ -374,22 +356,22 @@ export function RouletteWheel({
                     '--bottom': `rgb(var(${CAPSULE_COLORS[chosenColorIndex % CAPSULE_COLORS.length]![1]}))`,
                   } as React.CSSProperties
                 }
-                initial={reduceMotion ? false : { y: -32, opacity: 0, scale: 0.8 }}
+                initial={{ y: -32, opacity: 0, scale: 0.8 }}
                 animate={{ y: 0, opacity: 1, scale: 1 }}
-                transition={{ duration: reduceMotion ? 0 : 0.32, delay: reduceMotion ? 0 : 0.24, ease: 'easeOut' }}
+                transition={{ duration: 0.32, delay: 0.24, ease: 'easeOut' }}
               >
                 {[-1, 1].map(side => (
                   <motion.span key={side}
                     style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: side < 0 ? 'var(--top)' : 'var(--bottom)',
                       clipPath: side < 0 ? 'inset(0 0 49% 0)' : 'inset(50% 0 0 0)' }}
                     animate={phase === 'done' ? { x: side * 32, rotate: side * 50, opacity: 0 } : { x: 0, rotate: 0, opacity: 1 }}
-                    transition={{ duration: reduceMotion ? 0 : 0.36 }}>
+                    transition={{ duration: 0.36 }}>
                     {side < 0 && <span className="lm-capsule-shine" />}
                   </motion.span>
                 ))}
                 <motion.div className="absolute inset-y-0 left-[16%] w-[68%] overflow-hidden rounded-md"
                   animate={phase === 'done' ? { scale: 1.1, opacity: 1 } : { scale: 0, opacity: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.36 }}>
+                  transition={{ duration: 0.36 }}>
                   <PosterImage posterUrl={poster ?? null} title="Выбранный фильм" className="h-full w-full" />
                 </motion.div>
               </motion.div>

@@ -46,24 +46,55 @@ const themeInitScript = `
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
       var root = document.documentElement;
       var viewport = window.visualViewport;
-      var frame = 0;
-      function fitStandalone() {
+      var frame = 0, early = 0, late = 0;
+      function fit() {
         frame = 0;
+        if (!document.body || document.hidden || (viewport && viewport.scale !== 1)) return;
         var active = document.activeElement;
         if (active && (active.matches('input, textarea') || active.isContentEditable)) return;
-        var height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
-        if (height > 0) root.style.setProperty('--standalone-height', Math.floor(height) + 'px');
+        var height = Math.round((viewport && viewport.height) || innerHeight);
+        if (height <= 0) return;
+        // Some standalone WebKit launches exclude exactly the status bar
+        // even with viewport-fit=cover. Never expand an arbitrary short window.
+        if (navigator.standalone && innerWidth < 600 && height > innerWidth) {
+          var top = parseFloat(getComputedStyle(document.body).paddingTop);
+          var full = Math.max(screen.width, screen.height);
+          if (top > 0 && Math.abs(full - height - top) <= 1 &&
+              Math.abs(Math.min(screen.width, screen.height) - innerWidth) <= 1 &&
+              (Math.abs(innerHeight - height) <= 1 || Math.abs(innerHeight - full) <= 1)) {
+            height = full;
+          }
+        }
+        var value = height + 'px';
+        if (root.style.getPropertyValue('--standalone-height') !== value) {
+          root.style.setProperty('--standalone-height', value);
+        }
+        if (window.scrollY && (!viewport || !viewport.offsetTop)) window.scrollTo(0, 0);
       }
-      function scheduleFit() {
-        if (!frame) frame = requestAnimationFrame(fitStandalone);
+      function schedule() {
+        if (!frame) frame = requestAnimationFrame(fit);
       }
-      fitStandalone();
-      window.addEventListener('pageshow', scheduleFit);
-      window.addEventListener('resize', scheduleFit);
-      window.addEventListener('orientationchange', scheduleFit);
-      document.addEventListener('visibilitychange', scheduleFit);
-      document.addEventListener('focusout', function () { setTimeout(scheduleFit, 350); });
-      if (viewport) viewport.addEventListener('resize', scheduleFit);
+      // Safe area and visual viewport can settle after the last resize event.
+      function settle() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        schedule();
+        clearTimeout(early);
+        clearTimeout(late);
+        early = setTimeout(schedule, 150);
+        late = setTimeout(schedule, 650);
+      }
+      document.addEventListener('DOMContentLoaded', settle);
+      document.addEventListener('visibilitychange', settle);
+      document.addEventListener('focusout', settle);
+      window.addEventListener('pageshow', settle);
+      window.addEventListener('orientationchange', settle);
+      window.addEventListener('resize', schedule);
+      if (viewport) {
+        viewport.addEventListener('resize', schedule);
+        viewport.addEventListener('scroll', schedule);
+      }
+      schedule();
     }
     var saved = localStorage.getItem('cmr:theme');
     var theme = saved === 'dark' || saved === 'light'
