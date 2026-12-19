@@ -1,0 +1,14 @@
+node_modules
+.next/
+data/
+backup-*/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.tsbuildinfo
+*.log
+.DS_Store
+coverage/
+*.pem
+*.key

@@ -1,0 +1,176 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { PosterImage } from '@/components/ui/poster-image';
+import type { Movie, MovieRating, Member } from '@/types/domain';
+
+interface Props {
+  movie: Movie;
+  me: Member;
+  partner?: Member;
+  ratings: MovieRating[];
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+  /** Lets the parent page react to a status flip — e.g. jump the active
+   * tab to "watched" so the card the user just marked doesn't seem to
+   * vanish into thin air. */
+  onStatusChange?: (status: Movie['status']) => void;
+}
+
+export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChanged, onStatusChange }: Props) {
+  const swipe = useRef<{x: number; y: number} | null>(null);
+  const myRating = ratings.find((r) => r.member_id === me.id);
+  const partnerRating = partner ? ratings.find((r) => r.member_id === partner.id) : undefined;
+
+  const [rating, setRating] = useState(myRating?.rating ?? 0);
+  const [note, setNote] = useState(myRating?.note ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(path: string, method: 'PATCH' | 'POST', body: object) {
+    setError(null);
+    setSaving(true);
+    try {
+      const response = await fetch(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error('save_failed');
+      await onChanged();
+      return true;
+    } catch {
+      setError('Не удалось сохранить изменение. Проверьте связь и попробуйте ещё раз.');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function markWatched() {
+    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'watched' })) {
+      onStatusChange?.('watched');
+    }
+  }
+
+  async function saveRating() {
+    if (rating < 1) return;
+    await save('/api/ratings', 'POST', { movieId: movie.id, memberId: me.id, rating, note: note.trim() || null });
+  }
+
+  async function archive() {
+    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'archived' })) {
+      onStatusChange?.('archived');
+      onClose();
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-cocoa/40 md:items-center" onClick={onClose}>
+      <div
+        onTouchStart={event => {
+          const point = event.touches[0];
+          swipe.current = event.touches.length === 1 && point && event.currentTarget.scrollTop <= 0
+            && !(event.target as Element).closest('button,input,textarea,select,a')
+            ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchMove={event => {
+          if (event.currentTarget.scrollTop > 0 || event.touches.length !== 1) swipe.current = null;
+        }}
+        onTouchCancel={() => { swipe.current = null; }}
+        onTouchEnd={event => {
+          const start = swipe.current;
+          const end = event.changedTouches[0];
+          swipe.current = null;
+          if (!start || !end || event.currentTarget.scrollTop > 0) return;
+          const dy = end.clientY - start.y;
+          if (dy > 78 && dy > Math.abs(end.clientX - start.x) * 1.6) onClose();
+        }}
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-xl2 bg-cream p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-sticker supports-[height:100dvh]:max-h-[85dvh] md:rounded-xl2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-cocoa/25 md:hidden" />
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="min-w-0 break-words font-display text-xl font-bold text-cocoa">{movie.title}</h2>
+          <button onClick={onClose} aria-label="Закрыть" className="ml-3 shrink-0 text-2xl text-cocoa-light">
+            ✕
+          </button>
+        </div>
+
+        <div className="relative mx-auto mb-4 h-64 w-44 shrink-0 overflow-hidden rounded-xl2 bg-blush/40 shadow-sticker">
+          <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
+        </div>
+
+        {movie.status !== 'watched' && (
+          <Button className="mb-4 w-full" onClick={markWatched} disabled={saving}>
+            ❤️ Посмотрели
+          </Button>
+        )}
+
+        {movie.status === 'watched' && (
+          <div className="mb-4 flex flex-col gap-4">
+            <p className="font-display font-semibold text-cocoa">❤️ Мы посмотрели!</p>
+
+            <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
+              <p className="mb-2 text-sm font-semibold text-cocoa-light">Твоя оценка (1–10)</p>
+              <RatingGrid value={rating} onChange={setRating} />
+            </div>
+
+            <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
+              <p className="mb-1 text-sm font-semibold text-cocoa-light">Оценка {partner?.name ?? 'партнёра'}</p>
+              {partnerRating ? (
+                <p className="font-display text-2xl font-bold text-accent">{partnerRating.rating}/10</p>
+              ) : (
+                <p className="text-sm text-cocoa-light">Ещё не оценил(а) 🙈</p>
+              )}
+            </div>
+
+            <textarea
+              placeholder="Написать маленькую заметку..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="rounded-xl2 border border-blush bg-warm-white px-4 py-3 text-sm"
+              rows={3}
+            />
+            <Button onClick={saveRating} disabled={saving || rating < 1}>
+              {myRating ? 'Обновить оценку' : 'Сохранить оценку'}
+            </Button>
+          </div>
+        )}
+
+        {error && <p role="alert" className="sticky bottom-0 mb-3 rounded-lg bg-cream p-2 text-sm font-semibold text-accent">{error}</p>}
+        <button onClick={archive} className="text-sm font-semibold text-cocoa-light underline" disabled={saving}>
+          Убрать из списка
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A 1-10 grid instead of 10 cramped stars — reads clearly at any width,
+ * mobile or desktop, and makes the currently picked number unambiguous. */
+function RatingGrid({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange(n)}
+          className={cn(
+            'flex aspect-square items-center justify-center rounded-lg text-sm font-bold transition-all',
+            n === value
+              ? 'bg-sunset-gradient text-warm-white shadow-glow scale-105'
+              : n <= value
+                ? 'bg-gold/40 text-cocoa'
+                : 'bg-blush/50 text-cocoa-light hover:bg-blush'
+          )}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,234 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Rounded system font on macOS (SF Pro Rounded via the font-variant trick),
+   * falls back gracefully everywhere else. Zero external network requests —
+   * this app should never again break because a font CDN was unreachable. */
+  --font-display: ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', Verdana, sans-serif;
+  --font-body: -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, Verdana, sans-serif;
+
+  /* Cozy LIGHT palette — RGB triplets so Tailwind's alpha modifiers (e.g.
+   * bg-cream/90) keep working. */
+  --c-cream: 251 243 234;
+  --c-warm-white: 255 253 250;
+  --c-blush: 249 222 196;
+  --c-dusty-rose: 217 154 166;
+  --c-muted-pink: 232 180 188;
+  --c-soft-peach: 246 211 184;
+  --c-lavender: 247 187 134;
+  --c-cocoa: 74 52 46;
+  --c-cocoa-light: 107 79 69;
+  --c-accent: 166 67 38;
+  --c-accent-2: 224 137 92;
+  --c-gold: 232 184 75;
+  --c-mint: 143 191 160;
+  --c-plum: 173 99 72;
+  --c-sky: 143 184 217;
+}
+
+/* Cozy DARK palette — same names, deep chocolate/plum surfaces with warm
+ * cream text. Accent colors stay vivid since they already read well on dark
+ * backgrounds. */
+.dark {
+  --c-cream: 30 22 19;
+  --c-warm-white: 42 31 27;
+  --c-blush: 66 47 42;
+  --c-dusty-rose: 214 150 163;
+  --c-muted-pink: 201 140 152;
+  --c-soft-peach: 179 134 96;
+  --c-lavender: 204 131 93;
+  --c-cocoa: 243 230 223;
+  --c-cocoa-light: 201 184 175;
+  --c-accent: 252 166 112;
+  --c-accent-2: 232 154 114;
+  --c-gold: 232 190 100;
+  --c-mint: 143 191 160;
+  --c-plum: 200 135 99;
+  --c-sky: 148 189 221;
+}
+
+html,
+body {
+  background-color: theme('colors.cream');
+  color: theme('colors.cocoa');
+}
+
+/* The document itself never scrolls — only the inner `.app-scroll` region
+ * inside the (main) layout does. This is what makes the fixed bottom nav
+ * and sidebar stay genuinely pinned: iOS Safari's rubber-band/elastic
+ * overscroll only drags `position: fixed` elements around when the
+ * *document* bounces, so if the document can't scroll at all, the nav has
+ * nothing to be dragged by. Without this, the nav can visually detach or
+ * lag for a moment during a fast scroll or overscroll bounce, which reads
+ * as "not actually fixed". */
+html {
+  height: var(--standalone-height, 100%);
+  overflow: hidden;
+}
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+* {
+  /* Scrollbar hidden entirely, on every engine — touch scrolling doesn't
+   * need a visible track/thumb to be usable, and a persistent bar was
+   * showing up even after just thinning/recoloring it (most visible in
+   * the iOS home-screen PWA). `scrollbar-width: none` is the modern
+   * standard property (Firefox and current Safari/Chrome); the two
+   * `-ms-`/`::-webkit-` rules below cover the rest. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* For pages that are just "the whole page scrolls" (used by PageScroll):
+ * fill 100% of the parent's height. Pages that put a non-scrolling header
+ * next to their scroll region (Movies) deliberately do NOT use this —
+ * they size the scroll region with `flex-1 min-h-0` instead, since a fixed
+ * height:100% here would make it ignore the header entirely and overflow
+ * the column. */
+.app-scroll-fill {
+  height: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(74, 52, 46, 0.035) 1px, transparent 0),
+    radial-gradient(120% 90% at 8% -10%, rgba(224, 137, 92, 0.16) 0%, transparent 55%),
+    radial-gradient(100% 80% at 95% 0%, rgba(199, 110, 53, 0.14) 0%, transparent 50%),
+    radial-gradient(90% 70% at 50% 110%, rgba(232, 184, 75, 0.14) 0%, transparent 55%);
+  background-size: 22px 22px, auto, auto, auto;
+  background-attachment: fixed;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(243, 230, 223, 0.03) 1px, transparent 0),
+    radial-gradient(120% 90% at 8% -10%, rgba(224, 137, 92, 0.10) 0%, transparent 55%),
+    radial-gradient(100% 80% at 95% 0%, rgba(199, 110, 53, 0.14) 0%, transparent 50%),
+    radial-gradient(90% 70% at 50% 110%, rgba(232, 184, 75, 0.08) 0%, transparent 55%);
+}
+
+.shimmer-text {
+  background-image: linear-gradient(110deg, theme('colors.accent') 30%, theme('colors.gold') 50%, theme('colors.accent') 70%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.5s linear infinite;
+}
+
+.gradient-border {
+  position: relative;
+}
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 3px;
+  background: linear-gradient(135deg, #ffcf89, #d97b49, #9f4935);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.sticker {
+  box-shadow: theme('boxShadow.sticker');
+}
+
+body {
+  height: var(--standalone-height, 100%);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top) * 1.45);
+  z-index: 45;
+  pointer-events: none;
+  background: linear-gradient(#572e24 0%, #673527 42%, #854c3680 70%, transparent);
+}
+.dark body::before {
+  background: linear-gradient(#271814 0%, #341f19 42%, #40251d99 70%, transparent);
+}
+.bg-sunset-gradient .text-warm-white,
+.bg-sunset-gradient.text-warm-white { color: #fff8e9; }
+.cozy-nav {
+  padding: 0 max(6px, env(safe-area-inset-right)) min(26px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(175deg, #fff5e3, #ffe2bb);
+  box-shadow: inset 0 1px #ffdb9c, 0 -4px 20px #5a281717;
+  color: #713e2e;
+}
+.dark .cozy-nav {
+  background: linear-gradient(175deg, #492c23, #291a16);
+  color: #f0cdb3;
+  box-shadow: inset 0 1px #ffcf8740, 0 -4px 18px #24100a36;
+}
+.cozy-marker {
+  position: absolute;
+  width: 20%;
+  height: 46px;
+  top: 4px;
+  transition: transform 280ms cubic-bezier(.22,.85,.25,1);
+}
+.cozy-marker::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 17px;
+  background: linear-gradient(155deg, #ffe6b7, #f3b35a);
+  box-shadow: inset 0 1px #fff3cc, 0 2px 5px #783c181c;
+}
+.cozy-nav a { transition: color 160ms ease; }
+.cozy-nav a[aria-current] { color: #512819; }
+.cozy-nav svg { transition: transform 150ms ease; }
+.cozy-nav a:active svg { transform: scale(.9); }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  * {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable="true"] * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  img { -webkit-user-drag: none; }
+}
+@media (max-width: 767px) {
+  body:has(.lm-body) { background-color: #793b32; background-image: none; }
+  .dark body:has(.lm-body) { background-color: #291b19; }
+  .cozy-page .app-scroll-fill, .cozy-page .app-scroll.relative { padding-bottom: 20px; }
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
