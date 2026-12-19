@@ -1,5 +1,6 @@
 'use client';
 
+import { MovieDetailModal } from '@/components/movies/movie-detail-modal';
 import { SectionHeader } from '@/components/layout/main-nav';
 import { useMemo, useState } from 'react';
 import { useActiveProfile } from '@/hooks/use-active-profile';
@@ -15,6 +16,8 @@ type Sort = 'newest' | 'oldest' | 'rating';
 export default function HistoryPage() {
   const { memberId } = useActiveProfile();
   const { state, members, movies, ratings, refresh } = useAppData();
+  const [open,setOpen]=useState('');
+  const selected=movies.find(m=>m.id===open);
   const [sort, setSort] = useState<Sort>('newest');
 
   const me = members.find((m) => m.id === memberId);
@@ -93,9 +96,9 @@ export default function HistoryPage() {
             {rows.map(({ movie, myR, partnerR, avg, isFavorite }) => (
               <div key={movie.id}>
                 <Card className={cn('flex gap-4', isFavorite && 'gradient-border')}>
-                  <div className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-blush/40 shadow-sticker">
+                  <button data-film={movie.id} onClick={()=>setOpen(movie.id)} className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-blush/40 shadow-sticker">
                     <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
-                  </div>
+                  </button>
                   <div className="flex flex-1 flex-col justify-center">
                     <p className="font-display font-semibold text-cocoa">
                       {movie.title} {isFavorite && '💕'}
@@ -115,6 +118,7 @@ export default function HistoryPage() {
           </div>
         )}
       </div>
+      {selected&&me&&<MovieDetailModal movie={selected} me={me} partner={partner} ratings={ratings.filter(r=>r.movie_id===open)} onClose={()=>setOpen('')} onChanged={refresh}/>}
     </PageScroll>
   );
 }

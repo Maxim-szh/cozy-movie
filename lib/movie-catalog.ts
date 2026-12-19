@@ -7,6 +7,8 @@ export interface CatalogEntry {
   year: number | null;
   posterUrl: string | null;
   rating: number | null;
+  minutes?: number | null;
+  genres?: string | null;
   kpId?: number;
 }
 

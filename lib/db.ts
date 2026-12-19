@@ -1,3 +1,4 @@
+import { startBackups } from './backups';
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import path from 'path';
@@ -16,8 +17,16 @@ export function getDb(): Database.Database {
   mkdirSync(path.dirname(DB_PATH), { recursive: true });
   db = new Database(DB_PATH);
   db.pragma('journal_mode = WAL');
+  const existing = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='movies'").get();
+  const backups = path.join(path.dirname(DB_PATH), 'backups');
+  if (existing) startBackups(db, backups);
   migrate(db);
+  const fields = db.pragma('table_info(movies)') as {name:string}[];
+  for (const [key,type] of Object.entries({ minutes:'INTEGER', genres:'TEXT', together:'INTEGER' })) {
+    if (!fields.some(f=>f.name===key)) db.exec('ALTER TABLE movies ADD COLUMN '+key+' '+type);
+  }
   migrateAppStateColumns(db);
+  if (!existing) startBackups(db, backups);
   return db;
 }
 

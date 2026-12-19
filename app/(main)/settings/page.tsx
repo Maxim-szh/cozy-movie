@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
 import { useTheme } from '@/hooks/use-theme';
+import { CollectionTools } from '@/components/collection-tools';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/characters/avatar';
@@ -109,6 +110,7 @@ export default function SettingsPage() {
             <button aria-pressed={!!state?.sound_enabled} onClick={() => setSoundEnabled(true)}>Вкл.</button>
           </div>
         </Card>
+        <CollectionTools />
       </div>
     </PageScroll>
   );

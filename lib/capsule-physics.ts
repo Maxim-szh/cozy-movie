@@ -87,7 +87,7 @@ export function stepCapsules(balls: Capsule[], elapsed: number, shaking: boolean
   const delta = duration / steps;
   const drag = Math.exp(-(shaking ? 1.4 : 2.6) * delta);
   const diameter = balls[0]!.r * 2;
-  const rotation = shaking ? 5.2 * swirl * delta : 0;
+  const rotation = (shaking ? 5.2 : 2.4) * swirl * delta;
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   for (let step = 0; step < steps; step++) {
@@ -105,7 +105,10 @@ export function stepCapsules(balls: Capsule[], elapsed: number, shaking: boolean
         ball.vx = vx * cos - vy * sin + (x * radial + Math.sin(offset + now * 7) * 410) * delta * strength;
         ball.vy = vx * sin + vy * cos + (y * radial + Math.cos(offset + now * 6) * 410 - 760) * delta * strength;
       } else if (swirl) {
-        const rate = (5.8 + Math.sin(now * 4 + offset) * 0.8) * swirl;
+        const {x,y}=ball;
+        ball.x=x*cos-y*sin;
+        ball.y=x*sin+y*cos;
+        const rate = (4.6 + Math.sin(now * 4 + offset) * 0.8) * swirl;
         const blend = 1 - Math.exp(-10 * delta);
         const lift = Math.min(1, Math.abs(swirl));
         ball.vx += (-ball.y * rate - ball.vx + Math.sin(offset + now * 7) * 54 * lift) * blend;
@@ -113,7 +116,7 @@ export function stepCapsules(balls: Capsule[], elapsed: number, shaking: boolean
       }
       ball.vx *= drag;
       ball.vy = (ball.vy + 760 * delta) * drag;
-      ball.angle = (ball.angle ?? 0) + (ball.vx * 0.33 / ball.r + swirl * (shaking ? 6.8 : 4)) * delta;
+      ball.angle = (ball.angle ?? 0) + ((ball.vx * 0.44 - ball.vy * 0.12) / ball.r + swirl * (shaking ? 6.8 : 4)) * delta;
       ball.x += ball.vx * delta;
       ball.y += ball.vy * delta;
       clampToGlass(ball);

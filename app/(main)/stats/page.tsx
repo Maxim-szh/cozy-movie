@@ -1,5 +1,6 @@
 'use client';
 
+import { Insights } from '@/components/insights';
 import { SectionHeader } from '@/components/layout/main-nav';
 import { useMemo } from 'react';
 import { useActiveProfile } from '@/hooks/use-active-profile';
@@ -24,7 +25,7 @@ export default function StatsPage() {
     const allRatings = ratings.map((r) => r.rating);
     const avgRating = allRatings.length ? allRatings.reduce((a, b) => a + b, 0) / allRatings.length : null;
 
-    const topRated = [...watched]
+    const topRated = watched.filter(m=>ratings.some(r=>r.movie_id===m.id))
       .map((movie) => {
         const movieRatings = ratings.filter((r) => r.movie_id === movie.id);
         const avg = movieRatings.length ? movieRatings.reduce((a, b) => a + b.rating, 0) / movieRatings.length : 0;
@@ -43,6 +44,7 @@ export default function StatsPage() {
         <AmbientDecor />
 
         <SectionHeader />
+        <Insights />
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <StatCard label="Всего добавлено" value={stats.totalAdded} accent="text-accent" />

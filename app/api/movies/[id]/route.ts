@@ -4,9 +4,12 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 
 const patchSchema = z.object({
+  minutes: z.number().int().min(1).max(1440).nullable().optional(),
+  genres: z.string().trim().max(300).nullable().optional(),
   title: z.string().trim().min(1).max(200).optional(),
   releaseYear: z.number().int().min(1870).max(2100).nullable().optional(),
   posterUrl: z.string().max(500).nullable().optional(),
+  together: z.boolean().optional(),
   status: z.enum(['active', 'watching', 'watched', 'rejected', 'archived']).optional(),
 });
 
@@ -25,6 +28,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const sets: string[] = [];
   const values: unknown[] = [];
 
+  for (const key of ['minutes','genres','together'] as const) {
+    const value = parsed.data[key];
+    if (value !== undefined) {
+      sets.push(key+' = ?');
+      values.push(typeof value === 'boolean' ? Number(value) : value);
+    }
+  }
   if (parsed.data.title !== undefined) {
     sets.push('title = ?');
     values.push(parsed.data.title);
@@ -40,7 +50,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (parsed.data.status !== undefined) {
     sets.push('status = ?');
     values.push(parsed.data.status);
-    if (parsed.data.status === 'active') sets.push('watched_at = NULL');
+    if (parsed.data.status === 'active') sets.push('watched_at = NULL', 'together = NULL');
     if (parsed.data.status === 'watched') {
       sets.push("watched_at = datetime('now')");
     }

@@ -61,7 +61,13 @@ function useAppDataInternal(pollMs: number, enabled = true): AppData {
       const moviesRaw = JSON.stringify(data.movies ?? []);
       if (moviesRaw !== lastRaw.current.movies) {
         lastRaw.current.movies = moviesRaw;
-        setMovies(data.movies ?? []);
+        setMovies(previous=>{
+          const byId=new Map(previous.map(m=>[m.id,m]));
+          return (data.movies??[]).map((m:Movie)=>{
+            const old=byId.get(m.id);
+            return old && JSON.stringify(old)===JSON.stringify(m) ? old : m;
+          });
+        });
       }
       const ratingsRaw = JSON.stringify(data.ratings ?? []);
       if (ratingsRaw !== lastRaw.current.ratings) {

@@ -28,6 +28,7 @@ export function MovieCard({ movie, onClick, shared, avgRating, together }: Props
   return (
     <button
       type="button"
+      data-film={movie.id}
       onClick={onClick}
       className="group flex w-full min-w-0 flex-col gap-1.5 text-left"
     >

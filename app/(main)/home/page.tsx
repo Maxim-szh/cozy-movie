@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
 import { Card } from '@/components/ui/card';
-import { Avatar } from '@/components/characters/avatar';
+import { Companion } from '@/components/characters/companion';
 import { RouletteWheel } from '@/components/roulette/roulette-wheel';
 import { ResultScreen } from '@/components/roulette/result-screen';
 import { PageScroll } from '@/components/layout/page-scroll';
@@ -126,6 +126,7 @@ export default function HomePage() {
         <AnimatePresence mode="wait">
           <motion.div key="result" initial={{ scale: 0.99 }} animate={{ opacity: 1, scale: 1 }}>
             <Card className="gradient-border py-10">
+              <div className="cozy-pair flex justify-center gap-4"><Companion avatarKey={me.avatar_key} party/>{partner&&<Companion avatarKey={partner.avatar_key} party/>}</div>
               <ResultScreen
                 movie={resultMovie}
                 addedByMember={members.find((m) => m.id === resultMovie.added_by)}
@@ -146,15 +147,15 @@ export default function HomePage() {
     <main className="mx-auto h-full max-w-[660px] overflow-hidden md:py-3">
       <RouletteWheel
         heading={
-          <div className="flex items-center justify-center gap-3 text-center text-[#fff5dd]">
-            <Avatar avatarKey={me.avatar_key} className="h-12 w-12 shrink-0" />
+          <div className="cozy-pair flex items-center justify-center gap-3 text-center text-[#fff5dd]">
+            <Companion avatarKey={me.avatar_key} party={phase==='spinning'} />
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Наше кино</h1>
               <p className="truncate text-sm font-medium text-[#ffe0bb]">
                 {mode === 'both' ? 'Выбираем вместе' : isMyTurn ? 'Твоя очередь' : `Выбирает ${currentTurnMember?.name ?? 'партнёр'}`}
               </p>
             </div>
-            <Avatar avatarKey={partner?.avatar_key ?? 'sky'} className="h-12 w-12 shrink-0" />
+            <Companion avatarKey={partner?.avatar_key ?? 'sky'} party={phase==='spinning'} />
           </div>
         }
         candidates={phase === 'spinning' ? candidates : previewMovies}

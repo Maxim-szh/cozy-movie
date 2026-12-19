@@ -37,6 +37,7 @@ interface Props {
  *     `eager` skips that guesswork for spots like this where the images
  *     are already on-screen and few enough that lazy-loading buys nothing. */
 export function PosterImage({ posterUrl, title, className, imgClassName, eager }: Props) {
+  const [loaded,setLoaded]=useState('');
   const initialSrc = posterOrPlaceholder(posterUrl, title);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = failedSrc === initialSrc ? posterOrPlaceholder(null, title) : initialSrc;
@@ -46,14 +47,17 @@ export function PosterImage({ posterUrl, title, className, imgClassName, eager }
 
   return (
     <div className={cn('relative overflow-hidden bg-blush/40', className)}>
+      {loaded!==src && <span aria-hidden className="poster-wait">✦</span>}
       <img
         src={src}
+        style={{opacity:loaded===src?1:0,transition:'opacity 240ms ease, transform 200ms ease'}}
         alt={title}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         className={cn('h-full w-full object-cover', imgClassName)}
         onLoad={(e) => {
           const img = e.currentTarget;
+          setLoaded(src);
           // A "successfully loaded" 2x3px transparent pixel from a hotlink
           // guard is still technically a load, not an error — this is what
           // catches it.

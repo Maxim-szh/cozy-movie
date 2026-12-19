@@ -266,6 +266,54 @@ body::before {
   .cozy-nav + aside { display: none; }
   .cozy-page main:has(.lm-body) { padding-block: 0; }
 }
+.poster-wait {
+  position:absolute; inset:0; display:grid;place-items:center;
+  color:#fff1ce; font-size:1.75rem;
+  background:linear-gradient(115deg,#814434 15%,#cc7853 40%,#ffce87 50%,#cc7853 60%,#814434 85%) 0 0/250% 100%;
+  animation:poster-light 2s ease-in-out infinite alternate;
+}
+@keyframes poster-light {to{background-position:100% 0}}
+.poster-wash {
+  position:absolute;inset:0 0 auto;height:380px;overflow:hidden;pointer-events:none;z-index:-1;
+  opacity:.34; mask-image:linear-gradient(black,transparent);
+  -webkit-mask-image:linear-gradient(black,transparent);
+}
+.poster-wash>div {filter:blur(32px) saturate(145%);transform:scale(1.3)}
+.year-reel{
+  display:flex;flex-direction:column;justify-content:space-between;min-height:290px;
+  color:#fff3dc; padding:16px 24px; border-radius:28px;
+  background:radial-gradient(circle at 30% 20%,#ffc26a40,transparent 23%),
+    linear-gradient(125deg,#592b23,#a8482d,#653436,#4a2824);
+  background-size:210% 150%;transition:background-position .45s ease;
+}
+.year-reel [aria-live]{animation:reel-in .28s ease-out}
+@keyframes reel-in{from{opacity:0;transform:translateY(8px)}}
+.cozy-marker {will-change:transform;transition:transform 340ms cubic-bezier(.2,.8,.2,1)}
+.companion{transform-origin:50% 90%}
+.companion .cozy-eyes {translate:var(--look-x,0) var(--look-y,0)}
+.companion[data-mood=sleep] {animation:breathe 3s ease-in-out infinite}
+.companion[data-mood=party] {animation:hop .65s ease-in-out 4}
+.companion[data-mood=low] {animation:doubt .5s ease-in-out 2}
+.cozy-pair .companion:first-child[data-mood=idle] {animation:greet 15s ease-in-out infinite}
+.cozy-pair .companion:last-child[data-mood=idle] {animation:greet 15s .4s ease-in-out infinite;--nod:-1}
+@keyframes greet {0%,75%,85%,100%{transform:none}80%{transform:rotate(calc(var(--nod,1)*9deg))}}
+@keyframes hop {50%{transform:translateY(-5px) rotate(7deg)}}
+@keyframes breathe {50%{transform:scale(.97,.92) rotate(6deg)}}
+@keyframes doubt {25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@media(min-width:768px) and (max-width:1100px) and (min-height:501px){
+  div:has(> .cozy-nav){padding-left:92px}
+  .cozy-nav+aside{width:92px;padding:calc(16px + env(safe-area-inset-top)) 6px 12px}
+  .cozy-nav+aside>p{display:none}
+  .cozy-nav+aside>a{flex-direction:column;font-size:12px;gap:4px;padding:12px 0}
+  .cozy-page .app-scroll-fill{padding-inline:20px}
+}
+@media(min-width:1101px){
+  .cozy-page .app-scroll-fill{padding-top:28px}
+  .cozy-page main:has(.lm-body){max-width:800px}
+  .cozy-page .year-reel {min-height:320px;padding:24px 48px}
+  .cozy-page .year-reel h3 {font-size:3.75rem;line-height:1.04}
+  .cozy-page .app-scroll-fill:has(.year-reel){max-width:1180px}
+}
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }

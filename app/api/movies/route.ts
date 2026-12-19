@@ -8,6 +8,8 @@ import type { Movie } from '@/types/domain';
 const addSchema = z.object({
   addedBy: z.string().min(1),
   source: z.enum(['kinopoisk', 'manual']),
+  minutes: z.number().int().min(1).max(1440).nullable().optional(),
+  genres: z.string().trim().max(300).nullable().optional(),
   title: z.string().trim().min(1).max(200),
   releaseYear: z.number().int().min(1870).max(2100).nullable().optional(),
   posterUrl: z.string().max(500).nullable().optional(),
@@ -42,9 +44,9 @@ export async function POST(request: Request) {
   const id = newId();
   try {
     db.prepare(
-      `INSERT INTO movies (id, added_by, kp_id, title, release_year, poster_url, kp_rating, source, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')`
-    ).run(id, addedBy, source === 'kinopoisk' ? kpId ?? null : null, title, releaseYear ?? null, posterUrl ?? null, kpRating ?? null, source);
+      `INSERT INTO movies (id, added_by, kp_id, title, release_year, poster_url, kp_rating, source, minutes, genres, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
+    ).run(id, addedBy, source === 'kinopoisk' ? kpId ?? null : null, title, releaseYear ?? null, posterUrl ?? null, kpRating ?? null, source, parsed.data.minutes ?? null, parsed.data.genres ?? null);
   } catch {
     return NextResponse.json({ error: 'already_in_collection' }, { status: 409 });
   }

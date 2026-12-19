@@ -30,6 +30,9 @@ export interface Movie {
   created_at: string;
   updated_at: string;
   watched_at: string | null;
+  minutes?: number | null;
+  genres?: string | null;
+  together?: number | null;
   archived_at: string | null;
 }
 
@@ -44,6 +47,8 @@ export interface MovieRating {
 }
 
 export interface KinopoiskSearchResult {
+  minutes?: number | null;
+  genres?: string | null;
   kpId: number;
   title: string;
   alternativeTitle: string | null;

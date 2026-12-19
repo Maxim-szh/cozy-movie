@@ -146,6 +146,8 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
         posterUrl: result.posterUrl,
         kpId: result.kpId,
         kpRating: result.rating,
+        minutes: result.minutes,
+        genres: result.genres,
       }),
     }).catch(() => null);
     if (res?.status === 409) {

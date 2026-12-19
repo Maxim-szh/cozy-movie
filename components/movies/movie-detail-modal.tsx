@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Companion } from '@/components/characters/companion';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PosterImage } from '@/components/ui/poster-image';
@@ -20,6 +21,21 @@ interface Props {
 }
 
 export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChanged, onStatusChange }: Props) {
+  const sheet=useRef<HTMLDivElement>(null);
+  const [minutes,setMinutes]=useState(String(movie.minutes??''));
+  const [genres,setGenres]=useState(movie.genres??'');
+  const [together,setTogether]=useState(movie.together!==0);
+  const [saved,setSaved]=useState(false);
+  useLayoutEffect(()=>{
+    const box=sheet.current;
+    const source=document.querySelector('[data-film="'+CSS.escape(movie.id)+'"] img');
+    if(!box||!source||!box.animate||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const from=source.getBoundingClientRect(),to=box.getBoundingClientRect();
+    const x=from.left+from.width/2-to.left-to.width/2;
+    const y=from.top+from.height/2-to.top-to.height/2;
+    box.animate([{transform:'translate('+x+'px,'+y+'px) scale('+Math.max(.15,from.width/to.width)+')',opacity:.45},
+      {transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
+  },[movie.id]);
   const swipe = useRef<{x: number; y: number} | null>(null);
   const myRating = ratings.find((r) => r.member_id === me.id);
   const partnerRating = partner ? ratings.find((r) => r.member_id === partner.id) : undefined;
@@ -50,7 +66,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
   }
 
   async function markWatched() {
-    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'watched' })) {
+    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'watched',together,minutes:minutes?Number(minutes):null,genres })) {
       onStatusChange?.('watched');
     }
   }
@@ -70,6 +86,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-cocoa/40 md:items-center" onClick={onClose}>
       <div
+        ref={sheet}
         onTouchStart={event => {
           const point = event.touches[0];
           swipe.current = event.touches.length === 1 && point && event.currentTarget.scrollTop <= 0
@@ -88,9 +105,10 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
           const dy = end.clientY - start.y;
           if (dy > 78 && dy > Math.abs(end.clientX - start.x) * 1.6) onClose();
         }}
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-xl2 bg-cream p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-sticker supports-[height:100dvh]:max-h-[85dvh] md:rounded-xl2"
+        className="relative isolate max-h-[85vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-xl2 bg-cream p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-sticker supports-[height:100dvh]:max-h-[85dvh] md:rounded-xl2"
         onClick={(e) => e.stopPropagation()}
       >
+        {movie.poster_url && <div aria-hidden className="poster-wash"><PosterImage posterUrl={movie.poster_url} title="" eager className="h-full w-full"/></div>}
         <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-cocoa/25 md:hidden" />
         <div className="mb-4 flex items-center justify-between">
           <h2 className="min-w-0 break-words font-display text-xl font-bold text-cocoa">{movie.title}</h2>
@@ -103,6 +121,16 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
           <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
         </div>
 
+        <div className="mb-4 space-y-3">
+          <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={together} onChange={e=>{setTogether(e.target.checked);setSaved(false);}}/>Смотрели вместе</label>
+          <details onChange={()=>setSaved(false)}>
+            <summary className="cursor-pointer text-sm font-bold">{minutes?minutes+' мин':'Длительность'} · {genres||'Жанры'} ✎</summary>
+            <label className="mt-2 block text-sm">Минуты<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} className="ml-2 w-24 rounded-xl bg-warm-white p-2 text-base"/></label>
+            <label className="text-sm">Жанры через запятую<input maxLength={300} value={genres} onChange={e=>setGenres(e.target.value)} className="mt-1 w-full rounded-xl bg-warm-white p-2 text-base"/></label>
+          </details>
+          {(saved||minutes!==String(movie.minutes??'')||genres!==(movie.genres??'')||together!==(movie.together!==0))&&
+            <Button disabled={saving||saved} onClick={async()=>setSaved(await save('/api/movies/'+movie.id,'PATCH',{minutes:minutes?Number(minutes):null,genres,together}))}>{saved?'Сохранено':'Сохранить данные'}</Button>}
+        </div>
         {movie.status !== 'watched' && (
           <Button className="mb-4 w-full" onClick={markWatched} disabled={saving}>
             ❤️ Посмотрели
@@ -111,7 +139,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
 
         {movie.status === 'watched' && (
           <div className="mb-4 flex flex-col gap-4">
-            <p className="font-display font-semibold text-cocoa">❤️ Мы посмотрели!</p>
+            <div className="flex items-center gap-2"><Companion avatarKey={me.avatar_key} score={rating}/><b>{together?'Смотрели вдвоём':'Просмотрено'}</b>{partner&&<Companion avatarKey={partner.avatar_key} score={partnerRating?.rating}/>}</div>
 
             <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
               <p className="mb-2 text-sm font-semibold text-cocoa-light">Твоя оценка (1–10)</p>

@@ -59,7 +59,22 @@ function drawCapsule(ctx: CanvasRenderingContext2D, b: Capsule, colors: { top: s
   ctx.arc(0, 0, b.r, 0, Math.PI * 2);
   ctx.fill();
 
+  ctx.strokeStyle='rgba(103,45,19,.22)';
+  ctx.lineWidth=b.r*.045;
+  ctx.beginPath();
+  ctx.moveTo(-b.r,0);
+  ctx.quadraticCurveTo(0,b.r*.1,b.r,0);
+  ctx.stroke();
   ctx.rotate(-(b.angle ?? 0));
+  const rim=ctx.createRadialGradient(-b.r*.26,-b.r*.28,b.r*.12,0,0,b.r);
+  rim.addColorStop(0,'rgba(255,255,255,.2)');
+  rim.addColorStop(.63,'rgba(255,255,255,0)');
+  rim.addColorStop(.95,'rgba(78,29,14,.2)');
+  rim.addColorStop(1,'rgba(255,231,173,.38)');
+  ctx.fillStyle=rim;
+  ctx.beginPath();
+  ctx.arc(0,0,b.r,0,Math.PI*2);
+  ctx.fill();
   // Glossy highlight.
   const shine = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.42, 0, -b.r * 0.35, -b.r * 0.42, b.r * 0.55);
   shine.addColorStop(0, 'rgba(255,255,255,0.85)');
@@ -147,6 +162,7 @@ export function RouletteWheel({
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
+    const pair=canvas.closest('.lm-body')?.querySelector<HTMLElement>('.cozy-pair');
     let frame = 0;
     let previous = 0;
     let settling = 0;
@@ -183,9 +199,19 @@ export function RouletteWheel({
         const ramp = Math.min(1, spinTime / 0.23);
         const coast = Math.min(1, Math.max(0, (1.8 - spinTime) / 0.38));
         momentum.current = (0.25 + 0.65 * ramp * (2 - ramp)) * (0.33 + 0.67 * coast);
-      } else momentum.current *= Math.exp(-4.2 * delta);
+      } else momentum.current *= Math.exp(-3.3 * delta);
       if (Math.abs(momentum.current) < 0.015) momentum.current = 0;
       stepCapsules(balls, delta, shaking, now / 1000, momentum.current);
+      if(pair && (shaking||momentum.current||exit)){
+        const target=exit?.capsule??balls.find(b=>!b.exiting);
+        if(target){
+          pair.style.setProperty('--look-x',target.x*.075+'px');
+          pair.style.setProperty('--look-y',target.y*.05+'px');
+        }
+      } else if(pair?.style.getPropertyValue('--look-x')){
+        pair.style.removeProperty('--look-x');
+        pair.style.removeProperty('--look-y');
+      }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
       ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -300,6 +326,9 @@ export function RouletteWheel({
         </div>
         <div className="lm-stage">
           <div className="lm-jar">
+          <div aria-hidden className="marquee" data-lit={phase==='shaking'}>
+            {Array.from({length:24},(_,i)=><i key={i} style={{transform:'rotate('+i*15+'deg)',animationDelay:i*38+'ms'}}/>)}
+          </div>
           <div className="lm-jar-glass">
             <div className="lm-jar-shine" />
 
@@ -364,15 +393,15 @@ export function RouletteWheel({
                   <motion.span key={side}
                     style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: side < 0 ? 'var(--top)' : 'var(--bottom)',
                       clipPath: side < 0 ? 'inset(0 0 49% 0)' : 'inset(50% 0 0 0)' }}
-                    animate={phase === 'done' ? { x: side * 32, rotate: side * 50, opacity: 0 } : { x: 0, rotate: 0, opacity: 1 }}
+                    animate={phase === 'done' ? { x: side * 42, y: side * 14, rotate: side * 74, opacity: 0 } : { x: 0, rotate: 0, opacity: 1 }}
                     transition={{ duration: 0.36 }}>
                     {side < 0 && <span className="lm-capsule-shine" />}
                   </motion.span>
                 ))}
                 <motion.div className="absolute inset-y-0 left-[16%] w-[68%] overflow-hidden rounded-md"
-                  animate={phase === 'done' ? { scale: 1.1, opacity: 1 } : { scale: 0, opacity: 0 }}
-                  transition={{ duration: 0.36 }}>
-                  <PosterImage posterUrl={poster ?? null} title="Выбранный фильм" className="h-full w-full" />
+                  animate={phase === 'done' ? { scale: 1.16, opacity: 1 } : { scale: 0, opacity: 0 }}
+                  transition={{ duration: 0.48, delay: .08, ease:'easeOut' }}>
+                  <PosterImage posterUrl={poster ?? null} eager title="Выбранный фильм" className="h-full w-full" />
                 </motion.div>
               </motion.div>
             )}
@@ -474,6 +503,11 @@ export function RouletteWheel({
           transform-origin: 50% 85%;
         }
         .lm-stage::before, .lm-stage::after { pointer-events: none; }
+        .marquee {position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:50%}
+        .marquee i {position:absolute;inset:0;opacity:.5}
+        .marquee i::before {content:'';position:absolute;left:49.15%;top:-.1%;width:1.7%;aspect-ratio:1;border-radius:50%;background:#fff7c0;box-shadow:0 0 4px #ff9400}
+        .marquee[data-lit=true] i {animation:chase 912ms linear infinite}
+        @keyframes chase {0%,12%{opacity:1}50%,100%{opacity:.13}}
         .lm-jar-glass {
           position: absolute;
           inset: 0;

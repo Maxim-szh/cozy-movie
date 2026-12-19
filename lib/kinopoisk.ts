@@ -4,6 +4,8 @@ const KP_BASE = 'https://kinopoiskapiunofficial.tech';
 
 // Shape of one item in GET /api/v2.1/films/search-by-keyword's `films` array.
 interface KpFilmRaw {
+  filmLength?: string | number | null;
+  genres?: { genre?: string }[];
   filmId: number;
   nameRu: string | null;
   nameEn: string | null;
@@ -24,6 +26,12 @@ interface KpSearchResponse {
 // (the unofficial API's free tier has a modest daily request quota).
 const searchCache = new Map<string, { expires: number; results: KinopoiskSearchResult[] }>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
+
+export function runtime(input: KpFilmRaw['filmLength']) {
+  const m = String(input).trim().match(/^(?:(\d{1,2}):([0-5]\d)|(\d{1,4}))$/);
+  const n = m && (m[3] ? Number(m[3]) : Number(m[1])*60 + Number(m[2]));
+  return n && n <= 1440 ? n : null;
+}
 
 function parseYear(year: string | null): number | null {
   if (!year) return null;
@@ -73,6 +81,8 @@ export async function searchKinopoiskMovies(query: string): Promise<KinopoiskSea
     alternativeTitle: f.nameOriginal ?? f.nameEn,
     year: parseYear(f.year),
     posterUrl: f.posterUrl ?? f.posterUrlPreview ?? null,
+    minutes: runtime(f.filmLength),
+    genres: f.genres?.map(g=>g.genre).filter(Boolean).join(', ').slice(0,300) || null,
     rating: parseRating(f.rating),
   }));
 
