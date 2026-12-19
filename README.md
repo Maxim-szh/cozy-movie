@@ -20,7 +20,7 @@ git clone https://github.com/Maxim-szh/cozy-movie.git
 cd cozy-movie
 cp -n .env.example .env
 ```
-
+ 
 3. В файле `.env` вставьте ключ после `KINOPOISK_API_KEY=` или оставьте поле пустым. Запустите приложение.
 
 ```sh
