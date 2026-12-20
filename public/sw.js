@@ -4,7 +4,7 @@
 // change and benefit most from being instant. Deliberately never caches
 // API responses — movies/ratings must always come from the network live.
 const CACHE_PREFIX = 'cozy-movie-roulette-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'public-v7';
+const CACHE_NAME = CACHE_PREFIX + 'public-v8';
 const SHELL_URLS = ['/', '/manifest.json'];
 
 self.addEventListener('install', (event) => {

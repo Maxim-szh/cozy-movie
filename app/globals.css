@@ -197,8 +197,11 @@ body { --jar-edge: #793b32; }
   .cozy-filter { display: grid; grid-template-columns: repeat(2, 1fr); }
 }
 .cozy-nav {
-  padding: 0 max(6px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom, 0px) - 9px) max(6px, env(safe-area-inset-left));
-  border-radius: 22px 22px 0 0;
+  /* Body already consumes the lateral safe areas, including in landscape. */
+  --inset: env(safe-area-inset-bottom, 0px);
+  --edge: clamp(5px, calc(var(--inset) * .28), 16px);
+  padding: 0 var(--edge) max(0px, calc(var(--inset) * .74));
+  border-radius: clamp(16px, 5vw, 25px) clamp(16px, 5vw, 25px) 0 0;
   background: linear-gradient(175deg, #fff5e3, #ffe2bb);
   box-shadow: inset 0 1px #ffdb9c, 0 -4px 20px #5a281717;
   color: #713e2e;
@@ -385,3 +388,58 @@ body { --jar-edge: #793b32; }
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+.result-frame {
+  margin:auto; height:100%; max-width:790px; padding:clamp(6px,2vw,16px);
+  container-type:size;
+}
+.film-result {
+  height:100%; position:relative; text-align:center;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+  justify-items:center; gap:clamp(6px,1.8cqh,18px);
+  padding:clamp(10px,2.5cqh,26px) clamp(12px,4cqw,30px);
+  border-radius:28px; border:1px solid rgb(var(--c-blush));
+  background:radial-gradient(ellipse at 50% 30%,rgb(var(--c-gold) / .32),transparent 66%),rgb(var(--c-warm-white));
+}
+.result-label {font:700 clamp(15px,2.5cqh,21px) var(--font-display); color:rgb(var(--c-accent))}
+.result-art {
+  align-self:center; min-height:0; height:100%; max-height:min(105cqw,460px);
+  aspect-ratio:2/3; border:3px solid #fff3da; border-radius:18px;
+  overflow:hidden; box-shadow:0 10px 24px #56271833;
+}
+.result-info {min-width:0;width:100%;font-size:14px}
+.result-info h2 {
+  overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2;
+  -webkit-box-orient:vertical; overflow:hidden; line-height:1.13;
+  font-size:clamp(17px,3.3cqh,28px);
+}
+.result-actions {display:grid;gap:8px;width:min(100%,390px)}
+.result-actions button {min-height:44px;padding:8px 4px;font-size:clamp(14px,3.8cqw,17px)}
+.result-actions>button {font-size:18px;min-height:clamp(44px,7cqh,60px)}
+@container (min-aspect-ratio: 6/5) {
+  .film-result {grid-template-columns:38% minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:center}
+  .result-art {grid-area:1/1/4/2;max-height:46cqw}
+  .result-actions {gap:5px}
+}
+@container (max-height: 270px) {
+  .result-label {display:none}
+  .film-result {grid-template-rows:1fr auto;gap:4px;padding-block:5px}
+  .result-art {grid-row:1/3}
+  .result-info p:last-child {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cozy-page > .app-scroll-fill, .cozy-page > div:has(.app-scroll.relative), .cozy-page .lm-inner {
+    animation:cozy-page-enter .2s cubic-bezier(.2,.8,.2,1);
+  }
+  .quick-score,.result-actions,.result-info {
+    animation:cozy-enter .23s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .result-art {animation:cozy-reveal .38s cubic-bezier(.18,.8,.21,1) both}
+  .score-grid button,.cozy-nav a svg {transition:transform .16s ease-out,background-color .16s}
+  .score-grid button:active {transform:scale(.91)}
+  .cozy-nav a[aria-current] svg {animation:cozy-tap .28s ease-out}
+}
+@keyframes cozy-page-enter {from{opacity:.82;transform:translateY(4px)}}
+@keyframes cozy-enter {from{opacity:.55;transform:translateY(6px)}}
+@keyframes cozy-reveal {from{opacity:.45;transform:translateY(12px) scale(.93)}}
+@keyframes cozy-tap {50%{transform:translateY(-2px) scale(1.09)}}

@@ -1,8 +1,8 @@
 'use client';
 
-import { MovieDetailModal } from '@/components/movies/movie-detail-modal';
+import { MovieDetailModal, RatingGrid } from '@/components/movies/movie-detail-modal';
 import { SectionHeader } from '@/components/layout/main-nav';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
 import { Card } from '@/components/ui/card';
@@ -22,6 +22,33 @@ export default function HistoryPage() {
 
   const me = members.find((m) => m.id === memberId);
   const partner = members.find((m) => m.id !== memberId);
+
+  const [scoring, setScoring] = useState('');
+  const scorePanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scoring) scorePanel.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [scoring]);
+  const [scoreError, setScoreError] = useState(false);
+  async function rate(movieId: string, rating: number) {
+    if (!me || pending) return;
+    const previous = ratings.find(r => r.movie_id === movieId && r.member_id === me.id);
+    setPending(movieId);
+    setScoreError(false);
+    try {
+      const response = await fetch('/api/ratings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ movieId, memberId: me.id, rating, note: previous?.note ?? null }),
+      });
+      if (!response.ok) throw Error();
+      await refresh();
+      setScoring('');
+      navigator.vibrate?.(12);
+    } catch { setScoreError(true); }
+    finally { setPending(''); }
+  }
 
   const [filter, setFilter] = useState('Все');
   const [pending, setPending] = useState('');
@@ -80,23 +107,31 @@ export default function HistoryPage() {
           <div className="grid gap-3 md:grid-cols-2">
             {rows.map(({ movie, myR, partnerR, avg, isFavorite }) => (
               <div key={movie.id}>
-                <Card className={cn('flex gap-4', isFavorite && 'gradient-border')}>
+                <Card className={cn('grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3', isFavorite && 'gradient-border')}>
                   <button data-film={movie.id} onClick={()=>setOpen(movie.id)} className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-blush/40 shadow-sticker">
                     <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
                   </button>
-                  <div className="flex flex-1 flex-col justify-center">
+                  <div className="flex min-w-0 flex-col justify-center break-words">
                     <p className="font-display font-semibold text-cocoa">
                       {movie.title} {isFavorite && '💕'}
                     </p>
                     <p className="text-xs text-cocoa-light">{movie.release_year ?? '—'}</p>
-                    <p className="mt-1 text-sm text-cocoa-light">
-                      Моя оценка · {myR ?? '—'} · {partner?.name ?? 'Партнёр'}: {partnerR ?? '—'}
-                    </p>
-                    <button className="mt-2 self-start rounded-full bg-blush px-3 py-2 text-xs font-bold text-cocoa" disabled={!!pending} onClick={() => restore(movie.id)}>
-                      {pending === movie.id ? 'Возвращаем…' : 'Вернуть в очередь'}
+                    <button className="mt-2 min-h-[44px] rounded-xl bg-gold/40 px-2 text-sm font-bold"
+                      disabled={!!pending} aria-expanded={scoring===movie.id}
+                      onClick={()=>{setScoreError(false);setScoring(scoring===movie.id?'':movie.id);}}>
+                      ★ {myR ? 'Моя оценка · '+myR+'/10' : 'Оценить фильм'}
+                    </button>
+                    <p className="mt-2 text-sm text-cocoa-light">{partner?.name ?? 'Партнёр'} · {partnerR ?? '—'}</p>
+                    <button className="mt-2 self-start rounded-full bg-blush px-3 py-2 text-xs font-bold text-cocoa" disabled={!!pending} onClick={() => {setScoring('');void restore(movie.id);}}>
+                      {pending === movie.id && scoring !== movie.id ? 'Возвращаем…' : 'Вернуть в очередь'}
                     </button>
                     {avg !== null && <p className="text-sm font-extrabold text-accent">⭐ Средняя: {avg.toFixed(1)}</p>}
                   </div>
+                  {scoring===movie.id && <div ref={scorePanel} className="quick-score col-span-2 scroll-mb-4">
+                    <p className="mb-2 text-sm">{pending ? 'Сохраняем…' : 'Нажмите на оценку, чтобы сохранить'}</p>
+                    <RatingGrid value={myR??0} disabled={!!pending} onChange={n=>rate(movie.id,n)}/>
+                    {scoreError && <p role="alert">Не удалось сохранить оценку. Попробуйте ещё раз.</p>}
+                  </div>}
                 </Card>
               </div>
             ))}

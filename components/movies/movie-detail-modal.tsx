@@ -116,7 +116,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
           </button>
         </div>
 
-        <div className="relative mx-auto mb-4 h-64 w-44 shrink-0 overflow-hidden rounded-xl2 bg-blush/40 shadow-sticker">
+        <div className={cn("relative mx-auto mb-4 shrink-0 overflow-hidden rounded-xl2 bg-blush/40 shadow-sticker", movie.status==='watched'?'h-32 w-24':'h-64 w-44')}>
           <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
         </div>
 
@@ -138,7 +138,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
 
             <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
               <p className="mb-2 text-sm font-semibold text-cocoa-light">Твоя оценка (1–10)</p>
-              <RatingGrid value={rating} onChange={setRating} />
+              <RatingGrid value={rating} onChange={setRating} disabled={saving} />
             </div>
 
             <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
@@ -154,8 +154,8 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
               placeholder="Написать маленькую заметку..."
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="rounded-xl2 border border-blush bg-warm-white px-4 py-3 text-sm"
-              rows={3}
+              className="rounded-xl2 border border-blush bg-warm-white px-4 py-3 text-base"
+              rows={1}
             />
             <Button onClick={saveRating} disabled={saving || rating < 1}>
               {myRating ? 'Обновить оценку' : 'Сохранить оценку'}
@@ -174,16 +174,19 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
 
 /** A 1-10 grid instead of 10 cramped stars — reads clearly at any width,
  * mobile or desktop, and makes the currently picked number unambiguous. */
-function RatingGrid({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+export function RatingGrid({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled?: boolean }) {
   return (
-    <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+    <div className="score-grid grid grid-cols-5 gap-1.5">
       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
         <button
           key={n}
           type="button"
+          disabled={disabled}
+          aria-label={n + ' из 10'}
+          aria-pressed={n === value}
           onClick={() => onChange(n)}
           className={cn(
-            'flex aspect-square items-center justify-center rounded-lg text-sm font-bold transition-all',
+            'flex min-h-[44px] items-center justify-center rounded-xl text-base font-bold',
             n === value
               ? 'bg-sunset-gradient text-warm-white shadow-glow scale-105'
               : n <= value

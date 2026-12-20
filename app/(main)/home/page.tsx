@@ -1,10 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useActiveProfile } from '@/hooks/use-active-profile';
 import { useAppData } from '@/hooks/use-app-data';
-import { Card } from '@/components/ui/card';
 import { Companion } from '@/components/characters/companion';
 import { RouletteWheel } from '@/components/roulette/roulette-wheel';
 import { ResultScreen } from '@/components/roulette/result-screen';
@@ -122,12 +120,8 @@ export default function HomePage() {
 
   if (phase === 'result' && resultMovie) {
     return (
-      <PageScroll className="max-w-[600px] px-3 pt-3">
-        <AnimatePresence mode="wait">
-          <motion.div key="result" initial={{ scale: 0.99 }} animate={{ opacity: 1, scale: 1 }}>
-            <Card className="gradient-border py-10">
-              <div className="cozy-pair flex justify-center gap-4"><Companion avatarKey={me.avatar_key} party/>{partner&&<Companion avatarKey={partner.avatar_key} party/>}</div>
-              <ResultScreen
+      <main className="result-frame">
+        <ResultScreen
                 movie={resultMovie}
                 addedByMember={members.find((m) => m.id === resultMovie.added_by)}
                 onWatchNow={() => updateResult('watching')}
@@ -135,11 +129,8 @@ export default function HomePage() {
                 onRemove={() => updateResult('archived')}
                 busy={busy}
                 error={error}
-              />
-            </Card>
-          </motion.div>
-        </AnimatePresence>
-      </PageScroll>
+        />
+      </main>
     );
   }
 
