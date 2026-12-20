@@ -38,7 +38,7 @@ export function MainNav() {
   return (
     <>
       <nav aria-label="Разделы" className="cozy-nav relative row-start-2 z-40 md:hidden">
-        <div className="relative grid h-[54px] grid-cols-5 items-center">
+        <div className="relative grid h-[52px] grid-cols-5 items-center">
           <span aria-hidden className="cozy-marker" style={{ transform: `translateX(${Math.max(0, ITEMS.findIndex(i => i.href === pathname)) * 100}%)` }} />
           {ITEMS.map(item => (
             <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined}

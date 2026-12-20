@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFile, rename, writeFile } from 'node:fs/promises';
-import { getPoster, localPoster, withLocalPoster } from '../lib/poster-store';
+import { getPoster, localPoster, withLocalPoster, allowPreview, canPreview } from '../lib/poster-store';
 import type { Movie } from '../types/domain';
 
 vi.mock('node:fs/promises', () => ({
@@ -23,7 +23,17 @@ describe('poster archive', () => {
     expect(original.poster_url).toMatch(/^https:/);
     expect(localPoster({ ...original, source: 'manual' })).toBeNull();
     expect(localPoster({ ...original, kp_id: 18 })).toBeNull();
-    expect(localPoster({ ...original, poster_url: null })).toBeNull();
+    expect(localPoster({ ...original, poster_url: null })).toBe('/api/posters/17');
+    expect(localPoster({ ...original, poster_url: 'https://other.invalid/art.jpg' })).toBeNull();
+  });
+
+  it('only admits recent catalog previews', () => {
+    expect(canPreview(723)).toBe(false);
+    allowPreview(723);
+    expect(canPreview(723)).toBe(true);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16 * 60_000);
+    expect(canPreview(723)).toBe(false);
+    clock.mockRestore();
   });
 
   it('reads archived artwork without any network requests', async () => {

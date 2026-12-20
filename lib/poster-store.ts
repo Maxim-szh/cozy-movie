@@ -8,10 +8,27 @@ const maxBytes = 5 * 1024 * 1024;
 const pending = new Map<number, Promise<Buffer>>();
 const origins = new Set(['https://kinopoiskapiunofficial.tech', 'https://st.kp.yandex.net', 'https://avatars.mds.yandex.net']);
 
+// Only IDs recently returned by the catalog may be fetched before saving.
+// Search previews stay in the browser cache, never in the collection archive.
+const host = globalThis as typeof globalThis & { cozyPreviewIds?: Map<number, number> };
+const previews = host.cozyPreviewIds ??= new Map<number, number>();
+export function allowPreview(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) return;
+  previews.delete(id);
+  previews.set(id, Date.now() + 15 * 60_000);
+  while (previews.size > 512) previews.delete(previews.keys().next().value!);
+}
+export function canPreview(id: number) {
+  return (previews.get(id) ?? 0) > Date.now();
+}
 export function localPoster(movie: Pick<Movie, 'source' | 'kp_id' | 'poster_url'>) {
   const id = movie.kp_id;
   if (movie.source !== 'kinopoisk' || !id || !Number.isSafeInteger(id) || id < 1) return null;
-  if (movie.poster_url !== `https://kinopoiskapiunofficial.tech/images/posters/kp/${id}.jpg`) return null;
+  if (movie.poster_url && ![
+    `https://kinopoiskapiunofficial.tech/images/posters/kp/${id}.jpg`,
+    `https://kinopoiskapiunofficial.tech/images/posters/kp_small/${id}.jpg`,
+    `/api/posters/${id}`
+  ].includes(movie.poster_url)) return null;
   return `/api/posters/${id}`;
 }
 
@@ -20,9 +37,10 @@ export function withLocalPoster(movie: Movie) {
   return poster ? { ...movie, poster_url: poster } : movie;
 }
 
-async function download(id: number) {
+export async function download(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) throw new RangeError("invalid_poster_id");
   let url = new URL(`https://kinopoiskapiunofficial.tech/images/posters/kp/${id}.jpg`);
-  const signal = AbortSignal.timeout(10000);
+  const signal = AbortSignal.timeout(6000);
   for (let hop = 0; hop < 4; hop++) {
     if (!origins.has(url.origin) || url.username || url.password) break;
     const response = await fetch(url, { signal, redirect: 'manual', cache: 'no-store' });

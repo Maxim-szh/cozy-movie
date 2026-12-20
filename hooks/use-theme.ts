@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'cmr:theme';
@@ -19,7 +20,21 @@ function applyTheme(theme: Theme) {
  * inline script in the document head (see layout.tsx) so there's no flash
  * of the wrong theme on first paint. */
 export function useTheme() {
+  const pathname = usePathname();
   const [theme, setThemeState] = useState<Theme>('system');
+
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    function syncBar() {
+      const dark = document.documentElement.classList.contains('dark');
+      if (meta) meta.content = pathname === '/home' ? (dark ? '#291b19' : '#793b32') : (dark ? '#1e1613' : '#fbf3ea');
+    }
+    syncBar();
+    const observer = new MutationObserver(syncBar);
+    observer.observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
+    return () => observer.disconnect();
+  }, [pathname]);
 
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');

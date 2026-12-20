@@ -11,7 +11,6 @@ import { CollectionTools } from '@/components/collection-tools';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/characters/avatar';
-import { AmbientDecor } from '@/components/decor/ambient-decor';
 import { PageScroll } from '@/components/layout/page-scroll';
 
 export default function SettingsPage() {
@@ -57,12 +56,11 @@ export default function SettingsPage() {
 
   return (
     <PageScroll>
-      <div className="relative flex flex-col gap-4">
-        <AmbientDecor />
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
 
         <SectionHeader />
 
-        <Card className="flex flex-col items-center gap-4 py-8 text-center">
+        <Card className="flex flex-col items-center gap-3 text-center">
           {draft ? <form className="grid w-full max-w-sm gap-4" onSubmit={event => { event.preventDefault(); void saveProfile(); }}>
             <div className="flex justify-center gap-4">
               {(['amber', 'sky'] as const).map((avatarKey, index) => (
@@ -79,20 +77,22 @@ export default function SettingsPage() {
             <Button type="submit" disabled={saving || !draft.name.trim()}>Сохранить</Button>
             <Button type="button" variant="ghost" disabled={saving} onClick={() => setDraft(null)}>Отмена</Button>
           </form> : <>
-          {me && <Avatar avatarKey={me.avatar_key} className="h-28 w-28 shrink-0" />}
+          <div className="flex w-full items-center gap-4 text-left">
+          {me && <Avatar avatarKey={me.avatar_key} className="h-16 w-16 shrink-0" />}
           <div>
-            <p className="text-sm text-cocoa-light">Сейчас на этом устройстве:</p>
-            <p className="font-display text-2xl font-bold text-cocoa">{me?.name ?? '—'}</p>
+            <p className="text-sm text-cocoa-light">Мой профиль</p>
+            <p className="break-all font-display text-2xl font-bold text-cocoa">{me?.name ?? '—'}</p>
           </div>
-          {me && <Button variant="secondary" onClick={() => { setError(false); setDraft({ name: me.name, avatarKey: me.avatar_key }); }}>Изменить профиль</Button>}
-          <Button variant="ghost" onClick={handleSwitchProfile}>
-            Сменить профиль на этом устройстве
-          </Button>
+          </div>
+          <div className="cozy-options w-full">
+          {me && <button type="button" onClick={() => { setError(false); setDraft({ name: me.name, avatarKey: me.avatar_key }); }}>Изменить</button>}
+          <button type="button" onClick={handleSwitchProfile}>Сменить профиль</button>
+          </div>
           </>}
         </Card>
 
         <Card>
-          <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Внешний вид</h2>
+          <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Тема оформления</h2>
           <div className="cozy-options" role="group" aria-label="Тема">
             {(['system', 'light', 'dark'] as const).map((value, index) => (
               <button key={value} aria-pressed={theme === value} onClick={() => setTheme(value)}>
@@ -100,14 +100,13 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
-        </Card>
-
-        <Card>
-          <h2 className="mb-3 font-display text-lg font-bold text-cocoa">Звук</h2>
-          <p className="mb-3 text-sm text-cocoa-light">Перекатывание шаров, щелчок и звон при выборе фильма.</p>
-          <div className="cozy-options" role="group" aria-label="Звук автомата">
-            <button aria-pressed={!state?.sound_enabled} onClick={() => setSoundEnabled(false)}>Выкл.</button>
-            <button aria-pressed={!!state?.sound_enabled} onClick={() => setSoundEnabled(true)}>Вкл.</button>
+          <div className="mt-5 flex items-center justify-between gap-5 border-t border-blush pt-4">
+            <div>
+              <h2 className="font-display text-lg font-bold">Звук автомата</h2>
+              <p className="text-sm text-cocoa-light">Для обоих профилей</p>
+            </div>
+            <button type="button" role="switch" aria-label="Звук автомата" aria-checked={!!state?.sound_enabled}
+              onClick={()=>setSoundEnabled(!state?.sound_enabled)} className="cozy-switch"><span/></button>
           </div>
         </Card>
         <CollectionTools />

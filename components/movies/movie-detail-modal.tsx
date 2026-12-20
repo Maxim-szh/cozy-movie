@@ -22,8 +22,7 @@ interface Props {
 
 export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChanged, onStatusChange }: Props) {
   const sheet=useRef<HTMLDivElement>(null);
-  const [minutes,setMinutes]=useState(String(movie.minutes??''));
-  const [genres,setGenres]=useState(movie.genres??'');
+  const metadata = [movie.minutes ? movie.minutes + ' мин' : '', movie.genres].filter(Boolean).join(' · ');
   const [together,setTogether]=useState(movie.together!==0);
   const [saved,setSaved]=useState(false);
   useLayoutEffect(()=>{
@@ -66,7 +65,7 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
   }
 
   async function markWatched() {
-    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'watched',together,minutes:minutes?Number(minutes):null,genres })) {
+    if (await save(`/api/movies/${movie.id}`, 'PATCH', { status: 'watched',together })) {
       onStatusChange?.('watched');
     }
   }
@@ -123,13 +122,9 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
 
         <div className="mb-4 space-y-3">
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={together} onChange={e=>{setTogether(e.target.checked);setSaved(false);}}/>Смотрели вместе</label>
-          <details onChange={()=>setSaved(false)}>
-            <summary className="cursor-pointer text-sm font-bold">{minutes?minutes+' мин':'Длительность'} · {genres||'Жанры'} ✎</summary>
-            <label className="mt-2 block text-sm">Минуты<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} className="ml-2 w-24 rounded-xl bg-warm-white p-2 text-base"/></label>
-            <label className="text-sm">Жанры через запятую<input maxLength={300} value={genres} onChange={e=>setGenres(e.target.value)} className="mt-1 w-full rounded-xl bg-warm-white p-2 text-base"/></label>
-          </details>
-          {(saved||minutes!==String(movie.minutes??'')||genres!==(movie.genres??'')||together!==(movie.together!==0))&&
-            <Button disabled={saving||saved} onClick={async()=>setSaved(await save('/api/movies/'+movie.id,'PATCH',{minutes:minutes?Number(minutes):null,genres,together}))}>{saved?'Сохранено':'Сохранить данные'}</Button>}
+          {metadata && <p className="text-sm text-cocoa-light">{metadata}</p>}
+          {(saved||together!==(movie.together!==0))&&
+            <Button disabled={saving||saved} onClick={async()=>setSaved(await save('/api/movies/'+movie.id,'PATCH',{together}))}>{saved?'Сохранено':'Сохранить данные'}</Button>}
         </div>
         {movie.status !== 'watched' && (
           <Button className="mb-4 w-full" onClick={markWatched} disabled={saving}>

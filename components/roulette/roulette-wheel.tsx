@@ -428,11 +428,11 @@ export function RouletteWheel({
           position: relative;
           height: 100%;
           overflow: hidden;
-          background: radial-gradient(ellipse at 50% 46%, #ffbd83 0%, #be604b 56%, #793b32 100%);
+          background: linear-gradient(var(--jar-edge), transparent 16%), radial-gradient(ellipse at 50% 46%, #ffbd83 0%, #be604b 56%, #793b32 100%);
           color: #ffefd5;
         }
         :global(html.dark) .lm-body {
-          background: radial-gradient(ellipse at 50% 46%, #965643, #50312b 60%, #291b19);
+          background: linear-gradient(var(--jar-edge), transparent 16%), radial-gradient(ellipse at 50% 46%, #965643, #50312b 60%, #291b19);
         }
         .lm-body::before {
           content: '';

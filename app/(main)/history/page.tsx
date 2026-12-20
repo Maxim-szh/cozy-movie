@@ -11,14 +11,14 @@ import { cn } from '@/lib/utils';
 import { PosterImage } from '@/components/ui/poster-image';
 import { PageScroll } from '@/components/layout/page-scroll';
 
-type Sort = 'newest' | 'oldest' | 'rating';
+
 
 export default function HistoryPage() {
   const { memberId } = useActiveProfile();
   const { state, members, movies, ratings, refresh } = useAppData();
   const [open,setOpen]=useState('');
   const selected=movies.find(m=>m.id===open);
-  const [sort, setSort] = useState<Sort>('newest');
+
 
   const me = members.find((m) => m.id === memberId);
   const partner = members.find((m) => m.id !== memberId);
@@ -54,12 +54,8 @@ export default function HistoryPage() {
 
     const filtered = enriched.filter(row => filter === 'Все' || (filter === 'Любимые' ? row.isFavorite : filter === 'Оценка партнёра' ? row.partnerR !== null : row.myR === null));
 
-    return [...filtered].sort((a, b) => {
-      if (sort === 'newest') return (b.movie.watched_at ?? '').localeCompare(a.movie.watched_at ?? '');
-      if (sort === 'oldest') return (a.movie.watched_at ?? '').localeCompare(b.movie.watched_at ?? '');
-      return (b.avg ?? 0) - (a.avg ?? 0);
-    });
-  }, [watched, ratings, me, partner, sort, state, filter]);
+    return filtered.sort((a,b) => (b.movie.watched_at ?? '').localeCompare(a.movie.watched_at ?? ''));
+  }, [watched, ratings, me, partner, state, filter]);
 
   return (
     <PageScroll>
@@ -72,17 +68,6 @@ export default function HistoryPage() {
         <div className="cozy-options cozy-filter" role="group" aria-label="Фильтр истории">
           {['Все', 'Любимые', 'Без моей оценки', 'Оценка партнёра'].map(value => (
             <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>
-          ))}
-        </div>
-        <div className="cozy-options" role="group" aria-label="Сортировка">
-          {(['newest', 'oldest', 'rating'] as Sort[]).map((s) => (
-            <button
-              key={s}
-              onClick={() => setSort(s)}
-              aria-pressed={sort === s}
-            >
-              {s === 'newest' ? 'Новые' : s === 'oldest' ? 'Старые' : 'По оценке'}
-            </button>
           ))}
         </div>
 

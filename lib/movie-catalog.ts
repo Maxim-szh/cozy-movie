@@ -6,6 +6,7 @@ export interface CatalogEntry {
   alternativeTitle?: string | null;
   year: number | null;
   posterUrl: string | null;
+  previewUrl?: string | null;
   rating: number | null;
   minutes?: number | null;
   genres?: string | null;

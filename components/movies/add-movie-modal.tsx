@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { PosterImage } from '@/components/ui/poster-image';
@@ -51,7 +51,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = window.visualViewport;
     const overlay = overlayRef.current;
     if (!viewport || !overlay) return;
@@ -60,9 +60,11 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        overlay.style.top = `${viewport.offsetTop}px`;
-        overlay.style.height = `${viewport.height}px`;
-        overlay.style.setProperty('--results-height', `${Math.max(120, viewport.height - 230)}px`);
+        const keyboard = viewport.height < window.innerHeight - 100;
+        const top = keyboard ? Math.round(viewport.offsetTop) + 'px' : '0px';
+        const height = keyboard ? Math.round(viewport.height) + 'px' : 'var(--standalone-height, 100dvh)';
+        if (overlay.style.top !== top) overlay.style.top = top;
+        if (overlay.style.height !== height) overlay.style.height = height;
         clearTimeout(settled);
         settled = window.setTimeout(() => {
           const input = document.activeElement;
@@ -89,9 +91,9 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
 
   useEffect(() => {
     const term = query.trim();
-    setResults([]);
     setSearchFailed(false);
     if (term.length < 2) {
+      setResults([]);
       setSearching(false);
       return;
     }
@@ -104,7 +106,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
         const data = await res.json();
         if (!controller.signal.aborted) setResults(data.results ?? []);
       } catch {
-        if (!controller.signal.aborted) setSearchFailed(true);
+        if (!controller.signal.aborted) { setResults([]); setSearchFailed(true); }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
       }
@@ -160,7 +162,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
       setMessage('Не получилось добавить фильм. Попробуйте ещё раз.');
       return;
     }
-    celebrateAndClose(result.title, result.posterUrl);
+    celebrateAndClose(result.title, result.kpId ? '/api/posters/' + result.kpId : result.posterUrl);
   }
 
   async function addManual() {
@@ -189,24 +191,22 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
   return (
     <div
       ref={overlayRef}
-      style={{ height: '100dvh' }}
-      className="fixed inset-x-0 top-0 z-50 flex h-screen pt-[env(safe-area-inset-top)] items-end justify-center md:items-center"
+      style={{ height: 'var(--standalone-height, 100dvh)' }}
+      className="fixed inset-x-0 top-0 z-50 flex bg-cocoa/40 pt-[env(safe-area-inset-top)] items-end justify-center md:items-center"
       onClick={onClose}
     >
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-cocoa/40 backdrop-blur-sm" />
       <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 40 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+        initial={{ y: 18 }}
+        animate={{ y: 0 }}
+        exit={{ y: 18, opacity: 0 }}
+        transition={{ duration: 0.19, ease: [0.2, 0.75, 0.25, 1] }}
         role="dialog"
         aria-label="Добавить фильм"
         aria-modal="true"
-        className="app-scroll pointer-events-auto max-h-full w-full max-w-lg overflow-y-auto rounded-t-xl2 bg-cream pb-[env(safe-area-inset-bottom)] shadow-sticker md:max-h-[min(85dvh,100%)] md:rounded-xl2"
+        className="app-scroll film-sheet pointer-events-auto max-h-full w-full max-w-2xl overflow-y-auto rounded-t-xl2 bg-cream pb-[env(safe-area-inset-bottom)] shadow-sticker md:max-h-[min(85dvh,100%)] md:rounded-xl2"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative">
-          <AnimatePresence mode="popLayout">
+        <div className="relative h-full">
             {added ? (
               <motion.div
                 key="success"
@@ -214,7 +214,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-              className="flex flex-col items-center gap-4 px-6 py-14 text-center"
+              className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center"
             >
               <motion.div
                 initial={{ scale: 0 }}
@@ -231,7 +231,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
               <p className="line-clamp-1 max-w-xs text-sm text-cocoa-light">{added.title}</p>
             </motion.div>
           ) : (
-            <motion.div key="form" initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6">
+            <motion.div key="form" className={manualMode ? 'p-5' : 'flex h-full flex-col p-5'}>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-display text-xl font-bold text-cocoa">+ Добавить фильм</h2>
                 <button onClick={onClose} aria-label="Закрыть" className="rounded-full p-1 text-2xl leading-none text-cocoa-light transition-colors hover:bg-blush/60">
@@ -265,31 +265,36 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
                     )}
                   </AnimatePresence>
 
-                  <div className="mt-3 max-h-[min(52dvh,var(--results-height,52vh))] overflow-y-auto overscroll-contain">
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      {searching &&
+                  <div aria-busy={searching} className="mt-3 min-h-[76px] flex-1 overflow-y-auto overscroll-contain">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                      {searching && results.length > 0 && <span role="status" className="sr-only">Обновляем результаты…</span>}
+                      {query.trim().length < 2 && <div className="col-span-full grid place-items-center gap-3 py-8 text-center text-sm text-cocoa-light">
+                        <svg aria-hidden width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                          <path d="M6 17 40 9l2 7-34 8zm2 7h34v16H8zM15 15l7 6m4-9 7 6M16 28v8m8-8v8m8-8v8"/>
+                        </svg>
+                        Введите хотя бы две буквы названия
+                      </div>}
+                      {searching && !results.length &&
                         Array.from({ length: 6 }).map((_, i) => (
                           <div key={i} className="animate-pulse overflow-hidden rounded-xl border border-blush/60 bg-warm-white p-2">
                             <div className="aspect-[2/3] w-full rounded-lg bg-blush/60" />
                             <div className="mt-2 h-3 w-4/5 rounded bg-blush/60" />
                           </div>
                         ))}
-                      {!searching &&
-                        results.map((r, i) => {
+                      {results.map((r) => {
                           const isAdding = adding === r.id;
                           return (
-                            <motion.button
+                            <button
                               key={r.id}
-                              initial={{ opacity: 0, y: 6 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: Math.min(i * 0.03, 0.2) }}
                               onClick={() => addFromCatalog(r)}
-                              disabled={!!adding}
-                              className="group flex flex-col gap-1.5 rounded-xl border border-blush bg-warm-white p-2 text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-glow disabled:opacity-60"
+                              disabled={!!adding || searching}
+                              className="group flex min-w-0 flex-col gap-1.5 rounded-xl border border-blush bg-warm-white p-2 text-left shadow-sm transition-shadow hover:shadow-glow"
                             >
                               <div className="relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-lg bg-blush/40">
                                 <PosterImage
                                   posterUrl={r.posterUrl}
+                                  catalogId={r.kpId}
+                                  previewUrl={r.previewUrl}
                                   title={r.title}
                                   eager
                                   className="absolute inset-0"
@@ -308,7 +313,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
                               <p className="text-[10px] text-cocoa-light">
                                 {r.year ?? '—'} {r.rating ? `· ⭐ ${r.rating}` : ''}
                               </p>
-                            </motion.button>
+                            </button>
                           );
                         })}
                       {!searching && query.trim().length >= 2 && results.length === 0 && (
@@ -323,7 +328,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
                     onClick={() => setManualMode(true)}
                     className="mt-4 text-sm font-semibold text-cocoa-light underline decoration-dotted transition-colors hover:text-accent"
                   >
-                    Не нашли в поиске? Добавить вручную
+                    Добавить вручную
                   </button>
                 </>
               ) : (
@@ -331,21 +336,13 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
                   <div className="flex items-center gap-3">
                     <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg border border-blush bg-blush/40">
                       {manualPoster.trim() ? (
-                        <img
-                          src={manualPoster.trim()}
-                          alt=""
-                          className="h-full w-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
+                        <PosterImage posterUrl={manualPoster.trim()} title={manualTitle} eager className="h-full w-full" />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-2xl">🎬</span>
                       )}
                     </div>
                     <div className="flex-1">
                       <input
-                        autoFocus
                         placeholder="Название *"
                         value={manualTitle}
                         onChange={(e) => setManualTitle(e.target.value)}
@@ -379,7 +376,6 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
               )}
             </motion.div>
           )}
-        </AnimatePresence>
         </div>
       </motion.div>
     </div>

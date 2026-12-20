@@ -1,3 +1,4 @@
+import { allowPreview } from '@/lib/poster-store';
 import { NextResponse } from 'next/server';
 import { movieCatalog } from '@/lib/movie-catalog';
 
@@ -14,7 +15,8 @@ export async function GET(request: Request) {
 
   try {
     const results = await movieCatalog.search(query);
-    return NextResponse.json({ results });
+    for (const result of results) if (result.kpId) allowPreview(result.kpId);
+    return NextResponse.json({ results }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown';
     if (message === 'KP_RATE_LIMITED') {
