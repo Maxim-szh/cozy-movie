@@ -60,9 +60,16 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const keyboard = viewport.height < window.innerHeight - 100;
-        const top = keyboard ? Math.round(viewport.offsetTop) + 'px' : '0px';
-        const height = keyboard ? Math.round(viewport.height) + 'px' : 'var(--standalone-height, 100dvh)';
+        // iOS may pan the visual viewport while the keyboard is sliding.
+        // Keep the entire sheet on screen even when innerHeight also shrinks.
+        const focused = overlay.contains(document.activeElement) &&
+          document.activeElement instanceof HTMLInputElement;
+        const standalone = parseFloat(document.documentElement.style.getPropertyValue('--standalone-height')) || 0;
+        const keyboard = viewport.height < Math.max(window.innerHeight, standalone) - 100 ||
+          (focused && (viewport.offsetTop > 0 || viewport.height < window.innerHeight - 1));
+        const top = keyboard ? Math.floor(viewport.offsetTop) + 'px' : '0px';
+        const height = keyboard ? Math.ceil(viewport.height) + 'px' : 'var(--standalone-height, 100dvh)';
+        overlay.toggleAttribute('data-keyboard', keyboard);
         if (overlay.style.top !== top) overlay.style.top = top;
         if (overlay.style.height !== height) overlay.style.height = height;
         clearTimeout(settled);
@@ -79,11 +86,17 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
       });
     };
     update();
+    overlay.addEventListener('focusin', update);
+    overlay.addEventListener('focusout', update);
+    window.addEventListener('resize', update);
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(settled);
+      overlay.removeEventListener('focusin', update);
+      overlay.removeEventListener('focusout', update);
+      window.removeEventListener('resize', update);
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
     };
@@ -189,12 +202,12 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
   }
 
   return (
-    <div
-      ref={overlayRef}
-      style={{ height: 'var(--standalone-height, 100dvh)' }}
-      className="fixed inset-x-0 top-0 z-50 flex bg-cocoa/40 pt-[env(safe-area-inset-top)] items-end justify-center md:items-center"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 overflow-hidden bg-cocoa/40" style={{ minHeight: 'var(--standalone-height, 100dvh)' }} onClick={onClose}>
+      <div
+        ref={overlayRef}
+        style={{ height: 'var(--standalone-height, 100dvh)' }}
+        className="film-viewport absolute inset-x-0 top-0 isolate flex items-end justify-center pt-[env(safe-area-inset-top)] md:items-center"
+      >
       <motion.div
         initial={{ y: 18 }}
         animate={{ y: 0 }}
@@ -378,6 +391,7 @@ export function AddMovieModal({ memberId, together, onClose, onAdded }: Props) {
           )}
         </div>
       </motion.div>
+      </div>
     </div>
   );
 }
