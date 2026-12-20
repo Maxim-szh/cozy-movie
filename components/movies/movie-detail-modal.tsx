@@ -25,6 +25,8 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
   const metadata = [movie.minutes ? movie.minutes + ' мин' : '', movie.genres].filter(Boolean).join(' · ');
   const [together,setTogether]=useState(movie.together!==0);
   const [saved,setSaved]=useState(false);
+  const [confirmArchive,setConfirmArchive]=useState(false);
+  const watched = movie.status === 'watched';
   useLayoutEffect(()=>{
     const box=sheet.current;
     const source=document.querySelector('[data-film="'+CSS.escape(movie.id)+'"] img');
@@ -72,7 +74,13 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
 
   async function saveRating() {
     if (rating < 1) return;
-    await save('/api/ratings', 'POST', { movieId: movie.id, memberId: me.id, rating, note: note.trim() || null });
+    const ok = await save('/api/ratings', 'POST', { movieId: movie.id, memberId: me.id, rating, note: note.trim() || null });
+    if (ok) setSaved(true);
+  }
+
+  async function changeTogether(next: boolean) {
+    if (next === together || saving) return;
+    if (!watched || await save('/api/movies/'+movie.id,'PATCH',{together:next})) setTogether(next);
   }
 
   async function archive() {
@@ -83,7 +91,8 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-cocoa/40 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}
+      onKeyDown={e=>{if(e.key==='Escape') onClose();}}>
       <div
         ref={sheet}
         onTouchStart={event => {
@@ -104,69 +113,56 @@ export function MovieDetailModal({ movie, me, partner, ratings, onClose, onChang
           const dy = end.clientY - start.y;
           if (dy > 78 && dy > Math.abs(end.clientX - start.x) * 1.6) onClose();
         }}
-        className="relative isolate max-h-[85vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-xl2 bg-cream p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-sticker supports-[height:100dvh]:max-h-[85dvh] md:rounded-xl2"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog" aria-modal="true" aria-labelledby="film-title"
+        className="movie-sheet relative isolate w-full max-w-lg overflow-y-auto overscroll-contain bg-cream text-cocoa shadow-sticker"
+        onClick={e=>e.stopPropagation()}
       >
         {movie.poster_url && <div aria-hidden className="poster-wash"><PosterImage posterUrl={movie.poster_url} title="" eager className="h-full w-full"/></div>}
-        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-cocoa/25 md:hidden" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="min-w-0 break-words font-display text-xl font-bold text-cocoa">{movie.title}</h2>
-          <button onClick={onClose} aria-label="Закрыть" className="ml-3 shrink-0 text-2xl text-cocoa-light">
-            ✕
-          </button>
-        </div>
-
-        <div className={cn("relative mx-auto mb-4 shrink-0 overflow-hidden rounded-xl2 bg-blush/40 shadow-sticker", movie.status==='watched'?'h-32 w-24':'h-64 w-44')}>
-          <PosterImage posterUrl={movie.poster_url} title={movie.title} className="h-full w-full" />
-        </div>
-
-        <div className="mb-4 space-y-3">
-          <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={together} onChange={e=>{setTogether(e.target.checked);setSaved(false);}}/>Смотрели вместе</label>
-          {metadata && <p className="text-sm text-cocoa-light">{metadata}</p>}
-          {(saved||together!==(movie.together!==0))&&
-            <Button disabled={saving||saved} onClick={async()=>setSaved(await save('/api/movies/'+movie.id,'PATCH',{together}))}>{saved?'Сохранено':'Сохранить данные'}</Button>}
-        </div>
-        {movie.status !== 'watched' && (
-          <Button className="mb-4 w-full" onClick={markWatched} disabled={saving}>
-            ❤️ Посмотрели
-          </Button>
-        )}
-
-        {movie.status === 'watched' && (
-          <div className="mb-4 flex flex-col gap-4">
-            <div className="flex items-center gap-2"><Companion avatarKey={me.avatar_key} score={rating}/><b>{together?'Смотрели вдвоём':'Просмотрено'}</b>{partner&&<Companion avatarKey={partner.avatar_key} score={partnerRating?.rating}/>}</div>
-
-            <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
-              <p className="mb-2 text-sm font-semibold text-cocoa-light">Твоя оценка (1–10)</p>
-              <RatingGrid value={rating} onChange={setRating} disabled={saving} />
-            </div>
-
-            <div className="rounded-xl2 border border-blush bg-warm-white/60 p-3">
-              <p className="mb-1 text-sm font-semibold text-cocoa-light">Оценка {partner?.name ?? 'партнёра'}</p>
-              {partnerRating ? (
-                <p className="font-display text-2xl font-bold text-accent">{partnerRating.rating}/10</p>
-              ) : (
-                <p className="text-sm text-cocoa-light">Ещё не оценил(а) 🙈</p>
-              )}
-            </div>
-
-            <textarea
-              placeholder="Написать маленькую заметку..."
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="rounded-xl2 border border-blush bg-warm-white px-4 py-3 text-base"
-              rows={1}
-            />
-            <Button onClick={saveRating} disabled={saving || rating < 1}>
-              {myRating ? 'Обновить оценку' : 'Сохранить оценку'}
-            </Button>
+        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-cocoa/25 md:hidden"/>
+        <header className="flex items-start gap-3">
+          <PosterImage posterUrl={movie.poster_url} title={movie.title} eager className="aspect-[2/3] w-[25%] max-w-28 shrink-0 rounded-2xl shadow-sticker"/>
+          <div className="min-w-0 flex-1 self-center">
+            <p className="mb-1 text-xs font-bold text-accent">{watched?'Просмотрено':movie.status==='watching'?'Смотрим':'В очереди'}</p>
+            <h2 id="film-title" className="break-words font-display text-xl font-bold leading-tight">{movie.title}</h2>
+            <p className="mt-1 text-sm font-semibold">{[movie.release_year, movie.kp_rating ? '★ '+movie.kp_rating : null].filter(Boolean).join(' · ')}</p>
+            {metadata && <p className="mt-1 text-xs text-cocoa-light">{metadata}</p>}
           </div>
-        )}
+          <button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-warm-white text-lg shadow-sm">✕</button>
+        </header>
 
-        {error && <p role="alert" className="sticky bottom-0 mb-3 rounded-lg bg-cream p-2 text-sm font-semibold text-accent">{error}</p>}
-        <button onClick={archive} className="text-sm font-semibold text-cocoa-light underline" disabled={saving}>
-          Убрать из списка
-        </button>
+        <div role="group" aria-label="Как смотрели" className="cozy-options my-4 grid grid-cols-2">
+          <button disabled={saving} aria-pressed={together} onClick={()=>changeTogether(true)}>Вместе</button>
+          <button disabled={saving} aria-pressed={!together} onClick={()=>changeTogether(false)}>Отдельно</button>
+        </div>
+        {watched ? <>
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <div className="review-person">
+              <Companion avatarKey={me.avatar_key} score={rating}/>
+              <div className="min-w-0"><p className="truncate">Моя оценка</p><b>{rating ? rating+'/10' : '—'}</b></div>
+            </div>
+            {partner && <div className="review-person">
+              <Companion avatarKey={partner.avatar_key} score={partnerRating?.rating}/>
+              <div className="min-w-0"><p className="truncate">{partner.name}</p><b>{partnerRating ? partnerRating.rating+'/10' : '—'}</b></div>
+            </div>}
+          </div>
+          <RatingGrid value={rating} onChange={n=>{setRating(n);setSaved(false);}} disabled={saving}/>
+          <details className="my-3 rounded-2xl bg-warm-white/80 px-3">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">{note.trim()?'Моя заметка':'Добавить заметку'}</summary>
+            <textarea aria-label="Моя заметка" value={note} maxLength={500} disabled={saving}
+              onChange={e=>{setNote(e.target.value);setSaved(false);}}
+              className="mb-3 w-full resize-none rounded-xl bg-cream p-3 text-base" rows={3}/>
+          </details>
+          <Button className="w-full" disabled={saving || !rating || saved} onClick={saveRating}>
+            {saved?'✓ Оценка сохранена':rating?'Сохранить · '+rating+'/10':'Выберите оценку'}
+          </Button>
+        </> : <Button className="w-full" onClick={markWatched} disabled={saving}>Отметить просмотренным</Button>}
+        {error && <p role="alert" className="mt-3 text-sm font-semibold text-accent">{error}</p>}
+        <div className="mt-3 text-center">
+          {confirmArchive ? <div className="flex justify-center gap-2">
+            <Button variant="ghost" disabled={saving} onClick={()=>setConfirmArchive(false)}>Отмена</Button>
+            <Button variant="danger" disabled={saving} onClick={archive}>Убрать фильм</Button>
+          </div> : <button disabled={saving} onClick={()=>setConfirmArchive(true)} className="min-h-[44px] text-sm text-cocoa-light">Убрать из списка</button>}
+        </div>
       </div>
     </div>
   );

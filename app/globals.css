@@ -197,11 +197,16 @@ body { --jar-edge: #793b32; }
   .cozy-filter { display: grid; grid-template-columns: repeat(2, 1fr); }
 }
 .cozy-nav {
-  /* Body already consumes the lateral safe areas, including in landscape. */
-  --inset: env(safe-area-inset-bottom, 0px);
-  --edge: clamp(5px, calc(var(--inset) * .28), 16px);
-  padding: 0 var(--edge) max(0px, calc(var(--inset) * .74));
-  border-radius: clamp(16px, 5vw, 25px) clamp(16px, 5vw, 25px) 0 0;
+  /* Extend the background into the side insets, keeping controls inside them. */
+  --left-safe: env(safe-area-inset-left, 0px);
+  --right-safe: env(safe-area-inset-right, 0px);
+  --bottom-safe: env(safe-area-inset-bottom, 0px);
+  --corner: clamp(14px, calc(3.5vw + var(--bottom-safe) * .28), 26px);
+  --edge: clamp(6px, calc(1vw + var(--bottom-safe) * .24), 15px);
+  margin-inline: calc(-1 * var(--left-safe)) calc(-1 * var(--right-safe));
+  padding-inline: calc(var(--left-safe) + var(--edge)) calc(var(--right-safe) + var(--edge));
+  padding-bottom: max(4px, var(--bottom-safe) - 9px, var(--bottom-safe) * .74);
+  border-radius: var(--corner) var(--corner) 0 0;
   background: linear-gradient(175deg, #fff5e3, #ffe2bb);
   box-shadow: inset 0 1px #ffdb9c, 0 -4px 20px #5a281717;
   color: #713e2e;
@@ -222,7 +227,7 @@ body { --jar-edge: #793b32; }
   content: '';
   position: absolute;
   inset: 0 2px;
-  border-radius: 17px;
+  border-radius: calc(var(--corner) - 4px);
   background: linear-gradient(155deg, #ffe6b7, #f3b35a);
   box-shadow: inset 0 1px #fff3cc, 0 2px 5px #783c181c;
 }
@@ -443,3 +448,32 @@ body { --jar-edge: #793b32; }
 @keyframes cozy-enter {from{opacity:.55;transform:translateY(6px)}}
 @keyframes cozy-reveal {from{opacity:.45;transform:translateY(12px) scale(.93)}}
 @keyframes cozy-tap {50%{transform:translateY(-2px) scale(1.09)}}
+
+.movie-sheet {
+  --side: clamp(14px,4vw,24px);
+  padding: 12px var(--side) max(10px,env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 10px);
+  scroll-padding: 16px;
+}
+.movie-sheet .poster-wash {height:210px;opacity:.22}
+.movie-sheet .cozy-options {display:grid}
+.movie-sheet .cozy-options button {min-height:44px}
+.review-person {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  padding:10px 6px;
+  background:rgb(var(--c-warm-white) / .86);
+  border-radius:18px;
+  font-size:12px;
+}
+.review-person b {font:700 19px var(--font-display)}
+.review-person .companion {width:clamp(34px,10vw,46px);height:clamp(34px,10vw,46px)}
+@media (min-width:768px) {
+  .movie-sheet {border-radius:28px;padding-top:22px;max-height:min(90dvh,800px)}
+}
+@media (max-width:767px) and (orientation:landscape) {
+  .movie-sheet {max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right))}
+}
