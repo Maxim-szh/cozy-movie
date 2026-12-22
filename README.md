@@ -14,7 +14,7 @@
 
 1. Для поиска получите свой ключ на [Kinopoisk API Unofficial](https://www.kinopoiskapiunofficial.tech/) после регистрации. Для новых пользователей сервис указывает бесплатный лимит 500 запросов в сутки. Названия, постеры и рейтинги приходят из каталога Кинопоиска. Без ключа или если фильма нет в каталоге, добавьте его вручную.
 2. Установите [Docker с Compose v2](https://docs.docker.com/compose/install/) и Git. Остальные зависимости установятся при сборке.
- 
+  
 ```sh
 git clone https://github.com/Maxim-szh/cozy-movie.git
 cd cozy-movie
